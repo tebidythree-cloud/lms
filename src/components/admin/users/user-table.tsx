@@ -153,12 +153,12 @@ export function UsersTable({ users, departments }: UsersTableProps) {
                             <DropdownMenuContent align="end">
                                 <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
                                 <DropdownMenuItem onSelect={() => setEditingUser(user)}>
-                                    <Edit className="ms-2 h-4 w-4" />
                                     تعديل
+                                    <Edit className="me-2 h-4 w-4" />
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="text-destructive">
-                                    <UserX className="ms-2 h-4 w-4" />
                                     إلغاء التنشيط
+                                    <UserX className="me-2 h-4 w-4" />
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                             </DropdownMenu>
