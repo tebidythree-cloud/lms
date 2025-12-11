@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -34,7 +35,7 @@ function SubmitButton() {
 export function AiSuggester() {
   const form = useForm<{ employeeRole: string }>();
   const initialState: SuggestionState = { message: null, errors: {}, suggestions: null };
-  const [state, dispatch] = useFormState(getLearningPathSuggestion, initialState);
+  const [state, dispatch] = useActionState(getLearningPathSuggestion, initialState);
 
   return (
     <Card className="rounded-2xl border shadow-sm">
