@@ -1,0 +1,23 @@
+import AppHeader from '@/components/layout/app-header';
+import AppSidebar from '@/components/layout/app-sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
+
+export default function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full bg-muted/40 dark:bg-background">
+        <AppSidebar />
+        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pr-[4.5rem] w-full">
+            <AppHeader />
+            <main className="flex-1 p-4 sm:px-6 sm:py-0">
+                {children}
+            </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+}
