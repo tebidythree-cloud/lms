@@ -1,3 +1,7 @@
+
+'use client';
+
+import * as React from 'react';
 import { PlusCircle, Users, Building } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,10 +17,11 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { mockUsers, mockDepartments } from '@/lib/mock-data';
+import { mockUsers as initialUsers, mockDepartments } from '@/lib/mock-data';
 import { UsersTable } from '@/components/admin/users/user-table';
 import { AddUserDialog } from '@/components/admin/users/add-user-dialog';
 import { Input } from '@/components/ui/input';
+import type { User } from '@/lib/types';
 
 function DepartmentCard({ department }: { department: any }) {
     return (
@@ -44,19 +49,34 @@ function DepartmentCard({ department }: { department: any }) {
 
 
 export default function LearnersPage() {
+  const [users, setUsers] = React.useState<User[]>(initialUsers);
+  const [isAddUserOpen, setIsAddUserOpen] = React.useState(false);
+
+  const handleAddUser = (newUser: Omit<User, 'id' | 'avatarUrl' | 'points' | 'status'>) => {
+    const userWithDefaults: User = {
+        ...newUser,
+        id: (users.length + 1).toString(),
+        avatarUrl: `https://i.pravatar.cc/150?u=${Math.random()}`,
+        points: 0,
+        status: 'active',
+    };
+    setUsers(prevUsers => [userWithDefaults, ...prevUsers]);
+  };
+
+
   return (
     <Tabs defaultValue="learners" dir="rtl" className="space-y-4">
       <div className="flex items-center justify-between">
-        <TabsList>
-          <TabsTrigger value="learners">المتعلمون</TabsTrigger>
-          <TabsTrigger value="departments">الأقسام</TabsTrigger>
-        </TabsList>
-        <AddUserDialog>
-            <Button>
+         <AddUserDialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen} onAddUser={handleAddUser}>
+            <Button onClick={() => setIsAddUserOpen(true)}>
                 <PlusCircle className="me-2 h-4 w-4" />
                 إضافة متعلم جديد
             </Button>
         </AddUserDialog>
+        <TabsList>
+          <TabsTrigger value="learners">المتعلمون</TabsTrigger>
+          <TabsTrigger value="departments">الأقسام</TabsTrigger>
+        </TabsList>
       </div>
 
       <TabsContent value="learners" className="space-y-4">
@@ -69,7 +89,7 @@ export default function LearnersPage() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{mockUsers.length}</div>
+              <div className="text-2xl font-bold">{users.length}</div>
               <p className="text-xs text-muted-foreground">
                 +10.5% عن الشهر الماضي
               </p>
@@ -90,7 +110,7 @@ export default function LearnersPage() {
             </CardContent>
           </Card>
         </div>
-        <UsersTable users={mockUsers} departments={mockDepartments} />
+        <UsersTable users={users} departments={mockDepartments} />
       </TabsContent>
 
       <TabsContent value="departments" className="space-y-4">

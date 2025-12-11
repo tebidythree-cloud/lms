@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,7 +32,7 @@ import {
 } from '@/components/ui/select';
 import { mockDepartments } from '@/lib/mock-data';
 import type { User } from '@/lib/types';
-import React from 'react';
+import React, { useEffect } from 'react';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'يجب أن يكون الاسم من حرفين على الأقل.' }),
@@ -41,30 +42,56 @@ const formSchema = z.object({
   role: z.enum(['admin', 'learner'], { required_error: 'الرجاء اختيار دور.' }),
 });
 
+type NewUser = z.infer<typeof formSchema>;
+
 type AddUserDialogProps = {
     children?: React.ReactNode;
     user?: User | null;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
+    onAddUser?: (user: NewUser) => void;
+    onUpdateUser?: (user: User) => void;
 };
 
 
-export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDialogProps) {
+export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, onUpdateUser }: AddUserDialogProps) {
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
-          name: user?.name || '',
-          email: user?.email || '',
-          jobTitle: user?.jobTitle || '',
-          departmentId: user?.departmentId || undefined,
-          role: user?.role || 'learner',
+          name: '',
+          email: '',
+          jobTitle: '',
+          role: 'learner',
         },
       });
+
+      useEffect(() => {
+        if (user) {
+            form.reset({
+                name: user.name,
+                email: user.email,
+                jobTitle: user.jobTitle,
+                departmentId: user.departmentId,
+                role: user.role,
+            });
+        } else {
+            form.reset({
+                name: '',
+                email: '',
+                jobTitle: '',
+                departmentId: undefined,
+                role: 'learner',
+            });
+        }
+    }, [user, form]);
     
       function onSubmit(values: z.infer<typeof formSchema>) {
-        console.log(values);
-        // Here you would typically call an API to create/update the user
-        onOpenChange?.(false); // Close dialog on submit
+        if (user) {
+            onUpdateUser?.({ ...user, ...values });
+        } else {
+            onAddUser?.(values);
+        }
+        onOpenChange?.(false);
       }
 
   return (
@@ -124,7 +151,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>القسم</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} dir="rtl">
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} dir="rtl">
                             <FormControl>
                             <SelectTrigger>
                                 <SelectValue placeholder="اختر قسمًا" />
@@ -146,7 +173,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>الدور</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} dir="rtl">
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} dir="rtl">
                             <FormControl>
                             <SelectTrigger>
                                 <SelectValue placeholder="اختر دورًا" />
@@ -161,8 +188,11 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
                         </FormItem>
                     )}
                 />
-                <DialogFooter className="!justify-start pt-4">
+                <DialogFooter className="!justify-start pt-4 gap-2 flex-row-reverse">
                     <Button type="submit">{user ? 'حفظ التغييرات' : 'إضافة متعلم'}</Button>
+                     <Button type="button" variant="ghost" onClick={() => onOpenChange?.(false)}>
+                        إلغاء
+                    </Button>
                 </DialogFooter>
             </form>
         </Form>
