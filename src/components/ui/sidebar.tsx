@@ -226,12 +226,9 @@ const Sidebar = React.forwardRef<
         <div
           className={cn(
             "duration-200 relative h-svh bg-transparent transition-[width] ease-linear",
-             "w-[var(--sidebar-width)]",
-            "group-data-[collapsible=offcanvas]:w-0",
-            "group-data-[side=right]:rotate-180",
-            variant === "floating" || variant === "inset"
-              ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)_+_theme(spacing.4))]"
-              : "group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)]"
+            side === "left" ? "group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)]" : "w-0 group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)]",
+            side === "left" ? "w-[var(--sidebar-width)]" : "w-0 group-data-[state=expanded]:w-[var(--sidebar-width)]",
+            "group-data-[collapsible=offcanvas]:w-0"
           )}
         />
         <div
