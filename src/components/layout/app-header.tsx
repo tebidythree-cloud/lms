@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, Bell, PanelRight, LogOut, PanelLeft } from 'lucide-react';
+import { Bell, LogOut, PanelLeft, PanelRight } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,7 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import AppSidebar from './app-sidebar';
