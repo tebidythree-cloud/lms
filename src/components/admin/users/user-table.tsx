@@ -104,8 +104,8 @@ export function UsersTable({ users, departments }: UsersTableProps) {
           <TableHeader>
             <TableRow>
               <TableHead className="text-right">المستخدم</TableHead>
-              <TableHead>القسم</TableHead>
-              <TableHead className="hidden md:table-cell">الدور</TableHead>
+              <TableHead className="text-right">القسم</TableHead>
+              <TableHead className="hidden md:table-cell text-right">الدور</TableHead>
               <TableHead className="hidden md:table-cell text-center">الحالة</TableHead>
               <TableHead>
                 <span className="sr-only">الإجراءات</span>
@@ -130,10 +130,10 @@ export function UsersTable({ users, departments }: UsersTableProps) {
                                 </div>
                             </SheetTrigger>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className='text-right'>
                             <Badge variant="outline">{getDepartmentName(user.departmentId)}</Badge>
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">
+                        <TableCell className="hidden md:table-cell text-right">
                             {roleLabels[user.role]}
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
@@ -153,12 +153,12 @@ export function UsersTable({ users, departments }: UsersTableProps) {
                             <DropdownMenuContent align="end">
                                 <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
                                 <DropdownMenuItem onSelect={() => setEditingUser(user)}>
+                                    <Edit className="ms-2 h-4 w-4" />
                                     تعديل
-                                    <Edit className="me-2 h-4 w-4" />
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="text-destructive">
+                                    <UserX className="ms-2 h-4 w-4" />
                                     إلغاء التنشيط
-                                    <UserX className="me-2 h-4 w-4" />
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                             </DropdownMenu>
