@@ -2,9 +2,20 @@
 export type User = {
   id: string;
   name: string;
+  email: string;
+  jobTitle: string;
   avatarUrl: string;
-  department: string;
+  departmentId: string;
+  role: 'admin' | 'learner';
+  status: 'active' | 'inactive';
   points: number;
+};
+
+export type Department = {
+    id: string;
+    name: string;
+    employeeCount: number;
+    trainingBudget: number;
 };
 
 export type Course = {

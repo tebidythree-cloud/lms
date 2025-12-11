@@ -1,0 +1,172 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
+  } from "@/components/ui/form";
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { mockDepartments } from '@/lib/mock-data';
+import type { User } from '@/lib/types';
+import React from 'react';
+
+const formSchema = z.object({
+  name: z.string().min(2, { message: 'يجب أن يكون الاسم من حرفين على الأقل.' }),
+  email: z.string().email({ message: 'الرجاء إدخال بريد إلكتروني صالح.' }),
+  jobTitle: z.string().min(2, { message: 'الرجاء إدخال المسمى الوظيفي.' }),
+  departmentId: z.string({ required_error: 'الرجاء اختيار قسم.' }),
+  role: z.enum(['admin', 'learner'], { required_error: 'الرجاء اختيار دور.' }),
+});
+
+type AddUserDialogProps = {
+    children?: React.ReactNode;
+    user?: User | null;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+};
+
+
+export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDialogProps) {
+    const form = useForm<z.infer<typeof formSchema>>({
+        resolver: zodResolver(formSchema),
+        defaultValues: {
+          name: user?.name || '',
+          email: user?.email || '',
+          jobTitle: user?.jobTitle || '',
+          departmentId: user?.departmentId || undefined,
+          role: user?.role || undefined,
+        },
+      });
+    
+      function onSubmit(values: z.infer<typeof formSchema>) {
+        console.log(values);
+        // Here you would typically call an API to create/update the user
+        onOpenChange?.(false); // Close dialog on submit
+      }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>{user ? 'تعديل بيانات المتعلم' : 'إضافة متعلم جديد'}</DialogTitle>
+          <DialogDescription>
+            {user ? 'قم بتحديث تفاصيل المتعلم هنا.' : 'أدخل تفاصيل المتعلم الجديد لإضافته للنظام.'}
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+                <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>الاسم الكامل</FormLabel>
+                            <FormControl>
+                                <Input placeholder="مثال: خالد الأحمد" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>البريد الإلكتروني</FormLabel>
+                            <FormControl>
+                                <Input placeholder="k.ahmad@company.com" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="jobTitle"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>المسمى الوظيفي</FormLabel>
+                            <FormControl>
+                                <Input placeholder="مثال: مدير تسويق" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <FormField
+                    control={form.control}
+                    name="departmentId"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>القسم</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="اختر قسمًا" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            {mockDepartments.map((dept) => (
+                                <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                            ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="role"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>الدور</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="اختر دورًا" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                <SelectItem value="learner">متعلم</SelectItem>
+                                <SelectItem value="admin">مسؤول</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <DialogFooter>
+                    <Button type="submit">{user ? 'حفظ التغييرات' : 'إضافة متعلم'}</Button>
+                </DialogFooter>
+            </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

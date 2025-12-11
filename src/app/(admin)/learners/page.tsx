@@ -1,19 +1,113 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { PlusCircle, Users, Building } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs';
+import { mockUsers, mockDepartments } from '@/lib/mock-data';
+import { UsersTable } from '@/components/admin/users/user-table';
+import { AddUserDialog } from '@/components/admin/users/add-user-dialog';
+import { Input } from '@/components/ui/input';
+
+function DepartmentCard({ department }: { department: any }) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{department.name}</CardTitle>
+                <CardDescription>{department.employeeCount} موظف</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="space-y-2">
+                    <label htmlFor={`budget-${department.id}`} className="text-sm font-medium text-muted-foreground">
+                        ميزانية التدريب (SAR)
+                    </label>
+                    <Input
+                        id={`budget-${department.id}`}
+                        type="number"
+                        defaultValue={department.trainingBudget}
+                        className="font-semibold"
+                    />
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 
 export default function LearnersPage() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>إدارة المتعلمين</CardTitle>
-        <CardDescription>
-          عرض وإدارة جميع المتعلمين في المنصة.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center justify-center h-64 border-2 border-dashed rounded-lg">
-          <p className="text-muted-foreground">سيتم بناء محتوى هذه الصفحة قريبًا.</p>
+    <Tabs defaultValue="learners" className="space-y-4">
+      <div className="flex items-center justify-between">
+        <TabsList>
+          <TabsTrigger value="learners">المتعلمون</TabsTrigger>
+          <TabsTrigger value="departments">الأقسام</TabsTrigger>
+        </TabsList>
+        <AddUserDialog>
+            <Button>
+                <PlusCircle className="ml-2 h-4 w-4" />
+                إضافة متعلم جديد
+            </Button>
+        </AddUserDialog>
+      </div>
+
+      <TabsContent value="learners" className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                إجمالي المتعلمين
+              </CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{mockUsers.length}</div>
+              <p className="text-xs text-muted-foreground">
+                +10.5% عن الشهر الماضي
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                الأقسام النشطة
+              </CardTitle>
+              <Building className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{mockDepartments.length}</div>
+               <p className="text-xs text-muted-foreground">
+                إجمالي الميزانية: 250,000 SAR
+              </p>
+            </CardContent>
+          </Card>
         </div>
-      </CardContent>
-    </Card>
+        <UsersTable users={mockUsers} departments={mockDepartments} />
+      </TabsContent>
+
+      <TabsContent value="departments" className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>إدارة الأقسام</CardTitle>
+            <CardDescription>
+              عرض وتعديل ميزانيات التدريب لكل قسم.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {mockDepartments.map((dept) => (
+                <DepartmentCard key={dept.id} department={dept} />
+            ))}
+          </CardContent>
+        </Card>
+      </TabsContent>
+    </Tabs>
   );
 }

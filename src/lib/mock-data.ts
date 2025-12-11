@@ -1,16 +1,26 @@
-import type { User, Course, LearningPath, ExternalCourse, TopLearner, ExpiringCert, TrainingTarget } from './types';
+import type { User, Course, LearningPath, ExternalCourse, TopLearner, ExpiringCert, TrainingTarget, Department } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id) || { imageUrl: '', imageHint: '' };
 
+export const mockDepartments: Department[] = [
+    { id: 'd1', name: 'الهندسة', employeeCount: 25, trainingBudget: 150000 },
+    { id: 'd2', name: 'التسويق', employeeCount: 15, trainingBudget: 80000 },
+    { id: 'd3', name: 'الموارد البشرية', employeeCount: 10, trainingBudget: 50000 },
+    { id: 'd4', name: 'العمليات', employeeCount: 30, trainingBudget: 120000 },
+];
+
 export const mockUsers: User[] = [
-  { id: '1', name: 'أحمد المحمد', avatarUrl: findImage('user-avatar-1').imageUrl, department: 'الهندسة', points: 1250 },
-  { id: '2', name: 'فاطمة الزهراء', avatarUrl: findImage('user-avatar-2').imageUrl, department: 'التسويق', points: 1100 },
-  { id: '3', name: 'خالد الغامدي', avatarUrl: findImage('user-avatar-3').imageUrl, department: 'المبيعات', points: 980 },
-  { id: '4', name: 'نورة السبيعي', avatarUrl: findImage('user-avatar-4').imageUrl, department: 'الموارد البشرية', points: 950 },
-  { id: '5', name: 'سارة عبد العزيز', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026704d', department: 'تقنية المعلومات', points: 1500 },
-  { id: '6', name: 'عبدالله الفيصل', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026705d', department: 'العمليات', points: 1300 },
-  { id: '7', name: 'ريم العتيبي', avatarUrl: 'https://i.pravatar.cc/150?u=aO42581f4e29026706d', department: 'المالية', points: 1280 },
+  { id: '1', name: 'أحمد المحمد', email: 'ahmad.m@example.com', jobTitle: 'مهندس برمجيات أول', avatarUrl: findImage('user-avatar-1').imageUrl, departmentId: 'd1', role: 'admin', status: 'active', points: 1250 },
+  { id: '2', name: 'فاطمة الزهراء', email: 'fatima.z@example.com', jobTitle: 'مديرة تسويق', avatarUrl: findImage('user-avatar-2').imageUrl, departmentId: 'd2', role: 'learner', status: 'active', points: 1100 },
+  { id: '3', name: 'خالد الغامدي', email: 'khaled.g@example.com', jobTitle: 'ممثل مبيعات', avatarUrl: findImage('user-avatar-3').imageUrl, departmentId: 'd2', role: 'learner', status: 'inactive', points: 980 },
+  { id: '4', name: 'نورة السبيعي', email: 'noura.s@example.com', jobTitle: 'أخصائية موارد بشرية', avatarUrl: findImage('user-avatar-4').imageUrl, departmentId: 'd3', role: 'learner', status: 'active', points: 950 },
+  { id: '5', name: 'سارة عبد العزيز', email: 'sara.a@example.com', jobTitle: 'محللة بيانات', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026704d', departmentId: 'd1', role: 'learner', status: 'active', points: 1500 },
+  { id: '6', name: 'عبدالله الفيصل', email: 'abdullah.f@example.com', jobTitle: 'مدير عمليات', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026705d', departmentId: 'd4', role: 'learner', status: 'active', points: 1300 },
+  { id: '7', name: 'ريم العتيبي', email: 'reem.o@example.com', jobTitle: 'محاسبة', avatarUrl: 'https://i.pravatar.cc/150?u=aO42581f4e29026706d', departmentId: 'd4', role: 'learner', status: 'inactive', points: 1280 },
+  { id: '8', name: 'سلطان القحطاني', email: 'sultan.q@example.com', jobTitle: 'مهندس DevOps', avatarUrl: findImage('user-avatar-1').imageUrl, departmentId: 'd1', role: 'learner', status: 'active', points: 880 },
+  { id: '9', name: 'جنى المطيري', email: 'jana.m@example.com', jobTitle: 'مصممة واجهة مستخدم', avatarUrl: findImage('user-avatar-2').imageUrl, departmentId: 'd1', role: 'learner', status: 'active', points: 1420 },
+  { id: '10', name: 'محمد الشهري', email: 'mohammed.s@example.com', jobTitle: 'مدير منتج', avatarUrl: findImage('user-avatar-3').imageUrl, departmentId: 'd2', role: 'admin', status: 'active', points: 1150 },
 ];
 
 export const mockCurrentUser: User = mockUsers[0];
@@ -58,10 +68,10 @@ export const dashboardData = {
 
 export const topLearners: TopLearner[] = [
   { id: '5', name: 'سارة عبد العزيز', avatarUrl: findImage('user-avatar-2').imageUrl, points: 1500, rank: 1 },
-  { id: '6', name: 'عبدالله الفيصل', avatarUrl: findImage('user-avatar-1').imageUrl, points: 1300, rank: 2 },
-  { id: '1', name: 'أحمد المحمد', avatarUrl: findImage('user-avatar-3').imageUrl, points: 1250, rank: 3 },
+  { id: '9', name: 'جنى المطيري', avatarUrl: findImage('user-avatar-2').imageUrl, points: 1420, rank: 2 },
+  { id: '6', name: 'عبدالله الفيصل', avatarUrl: findImage('user-avatar-1').imageUrl, points: 1300, rank: 3 },
   { id: '7', name: 'ريم العتيبي', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026706d', points: 1280, rank: 4 },
-  { id: '2', name: 'فاطمة الزهراء', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026704d', points: 1100, rank: 5 },
+  { id: '1', name: 'أحمد المحمد', avatarUrl: findImage('user-avatar-3').imageUrl, points: 1250, rank: 5 },
 ];
 
 export const expiringCerts: ExpiringCert[] = [
