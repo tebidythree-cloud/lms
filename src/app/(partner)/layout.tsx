@@ -11,7 +11,7 @@ export default function PartnerLayout({
           <h1 className="text-xl font-bold text-blue-800">بوابة الشركاء</h1>
         </div>
       </header>
-      <main>{children}</main>
+      <main className="h-[calc(100vh-65px)]">{children}</main>
     </div>
   );
 }

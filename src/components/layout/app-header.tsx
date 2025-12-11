@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, Bell, PanelRight } from 'lucide-react';
+import { Search, Bell, PanelRight, LogOut } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,7 @@ import AppSidebar from './app-sidebar';
 import { Logo } from '../logo';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { signOut } from '@/app/auth/actions';
 
 export default function AppHeader() {
     const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-1');
@@ -65,7 +66,10 @@ export default function AppHeader() {
             <DropdownMenuItem>الإعدادات</DropdownMenuItem>
             <DropdownMenuItem>الدعم</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>تسجيل الخروج</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => signOut()}>
+              <LogOut className="ml-2 h-4 w-4" />
+              تسجيل الخروج
+              </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
