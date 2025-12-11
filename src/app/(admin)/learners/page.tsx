@@ -47,16 +47,16 @@ export default function LearnersPage() {
   return (
     <Tabs defaultValue="learners" className="space-y-4">
       <div className="flex items-center justify-between">
+        <AddUserDialog>
+            <Button>
+                <PlusCircle className="me-2 h-4 w-4" />
+                إضافة متعلم جديد
+            </Button>
+        </AddUserDialog>
         <TabsList>
           <TabsTrigger value="learners">المتعلمون</TabsTrigger>
           <TabsTrigger value="departments">الأقسام</TabsTrigger>
         </TabsList>
-        <AddUserDialog>
-            <Button>
-                <PlusCircle className="ml-2 h-4 w-4" />
-                إضافة متعلم جديد
-            </Button>
-        </AddUserDialog>
       </div>
 
       <TabsContent value="learners" className="space-y-4">

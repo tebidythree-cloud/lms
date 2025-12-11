@@ -50,7 +50,7 @@ const roleLabels: { [key: string]: string } = {
 
 function UserProfilePreview({ user, departmentName }: { user: User, departmentName: string }) {
     return (
-        <div className="flex flex-col items-center p-8 space-y-4">
+        <div className="flex flex-col items-center p-8 space-y-4 text-right">
             <Avatar className="h-24 w-24">
                 <AvatarImage src={user.avatarUrl} />
                 <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
@@ -62,23 +62,23 @@ function UserProfilePreview({ user, departmentName }: { user: User, departmentNa
             </div>
             <div className="w-full pt-4">
                 <div className="flex justify-between py-2 border-b">
-                    <span className="text-muted-foreground">القسم</span>
                     <span className="font-semibold">{departmentName}</span>
+                    <span className="text-muted-foreground">القسم</span>
                 </div>
                 <div className="flex justify-between py-2 border-b">
+                     <span className="font-semibold">{roleLabels[user.role]}</span>
                     <span className="text-muted-foreground">الدور</span>
-                    <span className="font-semibold">{roleLabels[user.role]}</span>
                 </div>
                  <div className="flex justify-between py-2 border-b">
+                     <span className="font-semibold">{user.points.toLocaleString()}</span>
                     <span className="text-muted-foreground">النقاط</span>
-                    <span className="font-semibold">{user.points.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between py-2">
-                    <span className="text-muted-foreground">الحالة</span>
                     <div className="flex items-center gap-2">
-                         <span className={`h-2 w-2 rounded-full ${statusStyles[user.status]}`} />
                          <span>{user.status === 'active' ? 'نشط' : 'غير نشط'}</span>
+                         <span className={`h-2 w-2 rounded-full ${statusStyles[user.status]}`} />
                     </div>
+                     <span className="text-muted-foreground">الحالة</span>
                 </div>
             </div>
         </div>
@@ -95,7 +95,7 @@ export function UsersTable({ users, departments }: UsersTableProps) {
   return (
     <>
     <Card>
-        <CardHeader>
+        <CardHeader className="text-right">
             <CardTitle>قائمة المتعلمين</CardTitle>
             <CardDescription>عرض وإدارة جميع المتعلمين في النظام.</CardDescription>
         </CardHeader>
@@ -103,10 +103,10 @@ export function UsersTable({ users, departments }: UsersTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>المستخدم</TableHead>
+              <TableHead className="text-right">المستخدم</TableHead>
               <TableHead>القسم</TableHead>
               <TableHead className="hidden md:table-cell">الدور</TableHead>
-              <TableHead className="hidden md:table-cell">الحالة</TableHead>
+              <TableHead className="hidden md:table-cell text-center">الحالة</TableHead>
               <TableHead>
                 <span className="sr-only">الإجراءات</span>
               </TableHead>
@@ -118,15 +118,15 @@ export function UsersTable({ users, departments }: UsersTableProps) {
                     <TableRow className="cursor-pointer">
                         <TableCell className="font-medium">
                             <SheetTrigger asChild>
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-3 justify-end">
+                                    <div className="grid gap-0.5 text-right">
+                                        <span className="font-medium">{user.name}</span>
+                                        <span className="text-xs text-muted-foreground">{user.email}</span>
+                                    </div>
                                     <Avatar className="h-9 w-9">
                                         <AvatarImage src={user.avatarUrl} alt={user.name} />
                                         <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                                     </Avatar>
-                                    <div className="grid gap-0.5">
-                                        <span className="font-medium">{user.name}</span>
-                                        <span className="text-xs text-muted-foreground">{user.email}</span>
-                                    </div>
                                 </div>
                             </SheetTrigger>
                         </TableCell>
@@ -137,9 +137,9 @@ export function UsersTable({ users, departments }: UsersTableProps) {
                             {roleLabels[user.role]}
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
-                            <div className="flex items-center gap-2">
-                                <div className={`h-2 w-2 rounded-full ${statusStyles[user.status]}`} />
+                            <div className="flex items-center justify-center gap-2">
                                 <span>{user.status === 'active' ? 'نشط' : 'غير نشط'}</span>
+                                <div className={`h-2 w-2 rounded-full ${statusStyles[user.status]}`} />
                             </div>
                         </TableCell>
                         <TableCell>
@@ -153,19 +153,19 @@ export function UsersTable({ users, departments }: UsersTableProps) {
                             <DropdownMenuContent align="end">
                                 <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
                                 <DropdownMenuItem onSelect={() => setEditingUser(user)}>
-                                    <Edit className="ml-2 h-4 w-4" />
                                     تعديل
+                                    <Edit className="me-2 h-4 w-4" />
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="text-destructive">
-                                    <UserX className="ml-2 h-4 w-4" />
                                     إلغاء التنشيط
+                                    <UserX className="me-2 h-4 w-4" />
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                             </DropdownMenu>
                         </TableCell>
                     </TableRow>
                      <SheetContent>
-                        <SheetHeader>
+                        <SheetHeader className="text-right">
                             <SheetTitle>ملف المتعلم</SheetTitle>
                             <SheetDescription>
                                 عرض تفصيلي لبيانات المتعلم ونشاطه.

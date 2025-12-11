@@ -71,14 +71,14 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
     <Dialog open={open} onOpenChange={onOpenChange}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
+        <DialogHeader className="text-right">
           <DialogTitle>{user ? 'تعديل بيانات المتعلم' : 'إضافة متعلم جديد'}</DialogTitle>
           <DialogDescription>
             {user ? 'قم بتحديث تفاصيل المتعلم هنا.' : 'أدخل تفاصيل المتعلم الجديد لإضافته للنظام.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4 text-right">
                 <FormField
                     control={form.control}
                     name="name"
@@ -161,7 +161,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
                         </FormItem>
                     )}
                 />
-                <DialogFooter>
+                <DialogFooter className="sm:justify-start">
                     <Button type="submit">{user ? 'حفظ التغييرات' : 'إضافة متعلم'}</Button>
                 </DialogFooter>
             </form>
