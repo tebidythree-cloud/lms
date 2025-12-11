@@ -1,17 +1,7 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { redirect } from 'next/navigation';
 
-export default function LoginPage() {
-  return (
-    <div className="container mx-auto p-8 flex justify-center items-center">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>تسجيل الدخول</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p>هذه هي الصفحة العامة لتسجيل الدخول.</p>
-          {/* Login form will go here */}
-        </CardContent>
-      </Card>
-    </div>
-  );
+export default function MarketingLoginPage() {
+  // This page is no longer in use and caused a build error.
+  // Redirecting to the correct login page to resolve the conflict.
+  redirect('/login');
 }
