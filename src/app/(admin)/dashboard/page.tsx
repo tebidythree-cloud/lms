@@ -15,6 +15,7 @@ import {
   ArrowUp,
   TrendingUp,
   Bell,
+  LucideIcon,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -32,23 +33,30 @@ import {
   topLearners,
 } from '@/lib/mock-data';
 
+const icons: { [key: string]: LucideIcon } = {
+  users: Users,
+  bookCheck: BookCheck,
+  clipboardList: ClipboardList,
+};
+
 // --- Components ---
 
 function KpiCard({
   title,
   value,
-  icon: Icon,
+  icon,
   trend,
   trendColor,
   highlight,
 }: {
   title: string;
   value: string;
-  icon: React.ElementType;
+  icon: string;
   trend: string;
   trendColor: string;
   highlight?: boolean;
 }) {
+  const Icon = icons[icon];
   return (
     <Card
       className={`rounded-2xl border-slate-100 bg-white ${highlight ? 'border-primary border-2' : 'shadow-sm'}`}
@@ -57,7 +65,7 @@ function KpiCard({
         <CardTitle className="text-base font-medium text-muted-foreground">
           {title}
         </CardTitle>
-        <Icon className="h-6 w-6 text-muted-foreground" />
+        {Icon && <Icon className="h-6 w-6 text-muted-foreground" />}
       </CardHeader>
       <CardContent>
         <div className="text-4xl font-bold">{value}</div>
@@ -218,7 +226,7 @@ export default function AdminDashboardPage() {
   const adminName = user ? user.name.split(' ')[0] : 'Admin';
 
   return (
-    <div className="flex flex-col gap-8 p-4 sm:p-8">
+    <div className="flex flex-col gap-8">
       {/* Hero Section */}
       <div>
         <h1 className="text-3xl font-bold text-gray-800">
