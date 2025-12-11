@@ -21,40 +21,20 @@ import { mockUsers as initialUsers, mockDepartments as initialDepartments } from
 import { UsersTable } from '@/components/admin/users/user-table';
 import { AddUserDialog } from '@/components/admin/users/add-user-dialog';
 import { AddDepartmentDialog } from '@/components/admin/departments/add-department-dialog';
-import { Input } from '@/components/ui/input';
 import type { User, Department } from '@/lib/types';
-
-function DepartmentCard({ department }: { department: any }) {
-    return (
-        <Card>
-            <CardHeader className="text-right">
-                <CardTitle>{department.name}</CardTitle>
-                <CardDescription>{department.employeeCount} موظف</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="space-y-2 text-right">
-                    <label htmlFor={`budget-${department.id}`} className="text-sm font-medium text-muted-foreground">
-                        ميزانية التدريب (SAR)
-                    </label>
-                    <Input
-                        id={`budget-${department.id}`}
-                        type="number"
-                        defaultValue={department.trainingBudget}
-                        className="font-semibold text-right"
-                    />
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
-
+import { DepartmentCard } from '@/components/admin/departments/department-card';
 
 export default function LearnersPage() {
   const [users, setUsers] = React.useState<User[]>(initialUsers);
   const [departments, setDepartments] = React.useState<Department[]>(initialDepartments);
+  const [activeTab, setActiveTab] = React.useState('learners');
+
+  // State for Add/Edit dialogs
   const [isAddUserOpen, setIsAddUserOpen] = React.useState(false);
   const [isAddDepartmentOpen, setIsAddDepartmentOpen] = React.useState(false);
-  const [activeTab, setActiveTab] = React.useState('learners');
+  const [editingUser, setEditingUser] = React.useState<User | null>(null);
+  const [editingDepartment, setEditingDepartment] = React.useState<Department | null>(null);
+
 
   const handleAddUser = (newUser: Omit<User, 'id' | 'avatarUrl' | 'points' | 'status'>) => {
     const userWithDefaults: User = {
@@ -66,6 +46,11 @@ export default function LearnersPage() {
     };
     setUsers(prevUsers => [userWithDefaults, ...prevUsers]);
   };
+
+  const handleUpdateUser = (updatedUser: User) => {
+    setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
+    setEditingUser(null);
+  }
   
   const handleAddDepartment = (newDepartment: Omit<Department, 'id' | 'employeeCount'>) => {
     const departmentWithDefaults: Department = {
@@ -76,6 +61,33 @@ export default function LearnersPage() {
     setDepartments(prev => [departmentWithDefaults, ...prev]);
   };
 
+  const handleUpdateDepartment = (updatedDepartment: Department) => {
+    setDepartments(prev => prev.map(d => d.id === updatedDepartment.id ? updatedDepartment : d));
+    setEditingDepartment(null);
+  }
+
+  const openEditUserDialog = (user: User) => {
+    setEditingUser(user);
+    setIsAddUserOpen(true);
+  };
+  
+  const openEditDepartmentDialog = (department: Department) => {
+    setEditingDepartment(department);
+    setIsAddDepartmentOpen(true);
+  };
+
+  React.useEffect(() => {
+    if (!isAddUserOpen) {
+      setEditingUser(null);
+    }
+  }, [isAddUserOpen]);
+  
+  React.useEffect(() => {
+    if (!isAddDepartmentOpen) {
+      setEditingDepartment(null);
+    }
+  }, [isAddDepartmentOpen]);
+
 
   return (
     <Tabs defaultValue="learners" dir="rtl" className="space-y-4" value={activeTab} onValueChange={setActiveTab}>
@@ -84,12 +96,10 @@ export default function LearnersPage() {
           <TabsTrigger value="learners">المتعلمون</TabsTrigger>
           <TabsTrigger value="departments">الأقسام</TabsTrigger>
         </TabsList>
-        <AddUserDialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen} onAddUser={handleAddUser}>
-             <Button onClick={() => setIsAddUserOpen(true)} className={activeTab === 'learners' ? 'flex' : 'hidden'}>
-                <PlusCircle className="ml-2 h-4 w-4" />
-                إضافة متعلم جديد
-            </Button>
-        </AddUserDialog>
+         <Button onClick={() => setIsAddUserOpen(true)} className={activeTab === 'learners' ? 'flex' : 'hidden'}>
+            <PlusCircle className="ml-2 h-4 w-4" />
+            إضافة متعلم جديد
+        </Button>
       </div>
 
       <TabsContent value="learners" className="space-y-4">
@@ -123,7 +133,7 @@ export default function LearnersPage() {
             </CardContent>
           </Card>
         </div>
-        <UsersTable users={users} departments={departments} />
+        <UsersTable users={users} departments={departments} onEditUser={openEditUserDialog} />
       </TabsContent>
 
       <TabsContent value="departments" className="space-y-4">
@@ -135,20 +145,34 @@ export default function LearnersPage() {
                 عرض وتعديل ميزانيات التدريب لكل قسم.
                 </CardDescription>
             </div>
-            <AddDepartmentDialog open={isAddDepartmentOpen} onOpenChange={setIsAddDepartmentOpen} onAddDepartment={handleAddDepartment}>
-                <Button onClick={() => setIsAddDepartmentOpen(true)}>
-                    <PlusCircle className="ml-2 h-4 w-4" />
-                    إضافة قسم جديد
-                </Button>
-            </AddDepartmentDialog>
+             <Button onClick={() => setIsAddDepartmentOpen(true)}>
+                <PlusCircle className="ml-2 h-4 w-4" />
+                إضافة قسم جديد
+            </Button>
           </CardHeader>
           <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {departments.map((dept) => (
-                <DepartmentCard key={dept.id} department={dept} />
+                <DepartmentCard key={dept.id} department={dept} onEdit={openEditDepartmentDialog} />
             ))}
           </CardContent>
         </Card>
       </TabsContent>
+       <AddUserDialog 
+          key={editingUser ? editingUser.id : 'add'}
+          open={isAddUserOpen} 
+          onOpenChange={setIsAddUserOpen} 
+          onAddUser={handleAddUser}
+          onUpdateUser={handleUpdateUser}
+          user={editingUser}
+        />
+        <AddDepartmentDialog
+            key={editingDepartment ? editingDepartment.id : 'add-dept'}
+            open={isAddDepartmentOpen}
+            onOpenChange={setIsAddDepartmentOpen}
+            onAddDepartment={handleAddDepartment}
+            onUpdateDepartment={handleUpdateDepartment}
+            department={editingDepartment}
+        />
     </Tabs>
   );
 }

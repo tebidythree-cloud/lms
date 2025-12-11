@@ -42,22 +42,30 @@ const formSchema = z.object({
   role: z.enum(['admin', 'learner'], { required_error: 'الرجاء اختيار دور.' }),
 });
 
-type NewUser = z.infer<typeof formSchema>;
+type FormValues = z.infer<typeof formSchema>;
 
 type AddUserDialogProps = {
     children?: React.ReactNode;
     user?: User | null;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
-    onAddUser?: (user: NewUser) => void;
+    onAddUser?: (user: FormValues) => void;
     onUpdateUser?: (user: User) => void;
 };
 
 
 export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, onUpdateUser }: AddUserDialogProps) {
-    const form = useForm<z.infer<typeof formSchema>>({
+    const isEditMode = !!user;
+    
+    const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
-        defaultValues: {
+        defaultValues: isEditMode ? {
+            name: user.name,
+            email: user.email,
+            jobTitle: user.jobTitle,
+            departmentId: user.departmentId,
+            role: user.role,
+        } : {
           name: '',
           email: '',
           jobTitle: '',
@@ -66,27 +74,25 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
       });
 
       useEffect(() => {
-        if (user) {
-            form.reset({
-                name: user.name,
-                email: user.email,
-                jobTitle: user.jobTitle,
-                departmentId: user.departmentId,
-                role: user.role,
-            });
-        } else {
-            form.reset({
-                name: '',
-                email: '',
-                jobTitle: '',
-                departmentId: undefined,
-                role: 'learner',
-            });
+        if (open) {
+          form.reset(isEditMode ? {
+            name: user.name,
+            email: user.email,
+            jobTitle: user.jobTitle,
+            departmentId: user.departmentId,
+            role: user.role,
+        } : {
+          name: '',
+          email: '',
+          jobTitle: '',
+          departmentId: undefined,
+          role: 'learner',
+        });
         }
-    }, [user, form]);
+    }, [user, open, form, isEditMode]);
     
-      function onSubmit(values: z.infer<typeof formSchema>) {
-        if (user) {
+      function onSubmit(values: FormValues) {
+        if (isEditMode) {
             onUpdateUser?.({ ...user, ...values });
         } else {
             onAddUser?.(values);
@@ -99,9 +105,9 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent dir="rtl" className="sm:max-w-[425px]">
         <DialogHeader className="text-right">
-          <DialogTitle>{user ? 'تعديل بيانات المتعلم' : 'إضافة متعلم جديد'}</DialogTitle>
+          <DialogTitle>{isEditMode ? 'تعديل بيانات المتعلم' : 'إضافة متعلم جديد'}</DialogTitle>
           <DialogDescription>
-            {user ? 'قم بتحديث تفاصيل المتعلم هنا.' : 'أدخل تفاصيل المتعلم الجديد لإضافته للنظام.'}
+            {isEditMode ? 'قم بتحديث تفاصيل المتعلم هنا.' : 'أدخل تفاصيل المتعلم الجديد لإضافته للنظام.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -189,7 +195,7 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
                     )}
                 />
                 <DialogFooter className="!justify-start pt-4 gap-2 flex-row-reverse">
-                    <Button type="submit">{user ? 'حفظ التغييرات' : 'إضافة متعلم'}</Button>
+                    <Button type="submit">{isEditMode ? 'حفظ التغييرات' : 'إضافة متعلم'}</Button>
                      <Button type="button" variant="ghost" onClick={() => onOpenChange?.(false)}>
                         إلغاء
                     </Button>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -30,11 +31,11 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { User, Department } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from '@/components/ui/sheet';
-import { AddUserDialog } from './add-user-dialog';
 
 type UsersTableProps = {
     users: User[];
     departments: Department[];
+    onEditUser: (user: User) => void;
 };
 
 const statusStyles: { [key: string]: string } = {
@@ -85,15 +86,12 @@ function UserProfilePreview({ user, departmentName }: { user: User, departmentNa
     )
 }
 
-export function UsersTable({ users, departments }: UsersTableProps) {
+export function UsersTable({ users, departments, onEditUser }: UsersTableProps) {
   const getDepartmentName = (departmentId: string) => {
     return departments.find((d) => d.id === departmentId)?.name || 'غير معروف';
   };
-  
-  const [editingUser, setEditingUser] = React.useState<User | null>(null);
 
   return (
-    <>
     <Card dir="rtl">
         <CardHeader className="text-right">
             <CardTitle>قائمة المتعلمين</CardTitle>
@@ -152,7 +150,7 @@ export function UsersTable({ users, departments }: UsersTableProps) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
-                                <DropdownMenuItem onSelect={() => setEditingUser(user)} className="justify-end">
+                                <DropdownMenuItem onSelect={() => onEditUser(user)} className="justify-end">
                                     <Edit className="ml-2 h-4 w-4" />
                                     <span>تعديل</span>
                                 </DropdownMenuItem>
@@ -179,13 +177,5 @@ export function UsersTable({ users, departments }: UsersTableProps) {
         </Table>
       </CardContent>
     </Card>
-    {editingUser && (
-        <AddUserDialog
-          user={editingUser}
-          open={!!editingUser}
-          onOpenChange={(isOpen) => !isOpen && setEditingUser(null)}
-        />
-      )}
-    </>
   );
 }
