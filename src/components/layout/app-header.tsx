@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, Bell, PanelRight, LogOut } from 'lucide-react';
+import { Search, Bell, PanelRight, LogOut, PanelLeft } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,26 +17,35 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { signOut } from '@/app/auth/actions';
 import { useAuth } from '@/hooks/use-auth';
+import { useSidebar } from '../ui/sidebar';
 
 export default function AppHeader() {
     const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-1');
     const { user } = useAuth();
+    const { toggleSidebar } = useSidebar();
     const userName = user?.name || 'Admin User';
     const userFallback = userName.charAt(0).toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-transparent px-4 sm:px-6">
-      <Sheet>
-        <SheetTrigger asChild>
-          <Button size="icon" variant="outline" className="sm:hidden">
-            <PanelRight className="h-5 w-5" />
-            <span className="sr-only">فتح/إغلاق القائمة</span>
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="right" className="sm:max-w-xs p-0">
-          <AppSidebar />
-        </SheetContent>
-      </Sheet>
+      <Button variant="ghost" size="icon" className="md:hidden" asChild>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button size="icon" variant="outline" className="sm:hidden">
+              <PanelRight className="h-5 w-5" />
+              <span className="sr-only">فتح/إغلاق القائمة</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right" className="sm:max-w-xs p-0">
+            <AppSidebar />
+          </SheetContent>
+        </Sheet>
+      </Button>
+
+       <Button variant="ghost" size="icon" className="hidden md:flex" onClick={toggleSidebar}>
+          <PanelLeft className="h-5 w-5" />
+          <span className="sr-only">فتح/إغلاق القائمة</span>
+      </Button>
 
       <div className="flex items-center gap-4 ml-auto">
         <Button variant="ghost" size="icon" className="rounded-full">

@@ -35,7 +35,7 @@ export default function AppSidebar() {
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-1');
 
   return (
-    <Sidebar side="right" className="border-l bg-white group/sidebar-wrapper:bg-transparent">
+    <Sidebar side="right" collapsible="icon" className="border-l bg-white group/sidebar-wrapper:bg-transparent">
       <SidebarHeader className="border-b">
         <Logo />
       </SidebarHeader>
@@ -51,7 +51,7 @@ export default function AppSidebar() {
               >
                 <Link href={item.href}>
                   <item.icon />
-                  <span>{item.label}</span>
+                  <span className="text-base">{item.label}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -64,7 +64,7 @@ export default function AppSidebar() {
              <SidebarMenuButton asChild tooltip="Settings" isActive={pathname.startsWith('/settings')}>
                 <Link href="/settings">
                   <Settings />
-                  <span>الإعدادات</span>
+                  <span className="text-base">الإعدادات</span>
                 </Link>
               </SidebarMenuButton>
           </SidebarMenuItem>
