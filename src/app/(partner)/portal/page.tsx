@@ -1,3 +1,4 @@
+
 export default function PartnerPortalPage() {
   return (
     <div className="flex items-center justify-center h-full">
