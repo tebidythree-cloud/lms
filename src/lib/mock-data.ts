@@ -1,4 +1,4 @@
-import type { User, Course, LearningPath, ExternalCourse, TopLearner, ExpiringCert } from './types';
+import type { User, Course, LearningPath, ExternalCourse, TopLearner, ExpiringCert, TrainingTarget } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id) || { imageUrl: '', imageHint: '' };
@@ -10,7 +10,7 @@ export const mockUsers: User[] = [
   { id: '4', name: 'نورة السبيعي', avatarUrl: findImage('user-avatar-4').imageUrl, department: 'الموارد البشرية', points: 950 },
   { id: '5', name: 'سارة عبد العزيز', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026704d', department: 'تقنية المعلومات', points: 1500 },
   { id: '6', name: 'عبدالله الفيصل', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026705d', department: 'العمليات', points: 1300 },
-  { id: '7', name: 'ريم العتيبي', avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026706d', department: 'المالية', points: 1280 },
+  { id: '7', name: 'ريم العتيبي', avatarUrl: 'https://i.pravatar.cc/150?u=aO42581f4e29026706d', department: 'المالية', points: 1280 },
 ];
 
 export const mockCurrentUser: User = mockUsers[0];
@@ -21,6 +21,12 @@ export const mockCourses: Course[] = [
   { id: 'c3', title: 'التفكير التصميمي للمبتكرين', category: 'الأعمال', progress: 95, imageUrl: findImage('course-thumb-design').imageUrl, imageHint: findImage('course-thumb-design').imageHint },
 ];
 
+export const trainingTarget: TrainingTarget = {
+  targetPercentage: 15,
+  totalEmployees: 300,
+  trainedCount: 45,
+};
+
 export const dashboardData = {
   stats: [
     {
@@ -28,13 +34,6 @@ export const dashboardData = {
       value: '120',
       icon: 'users',
       trend: '+12%',
-      trendColor: 'text-green-600',
-    },
-    {
-      title: 'متوسط درجات التقييم',
-      value: '92%',
-      icon: 'bookCheck',
-      trend: '+5%',
       trendColor: 'text-green-600',
     },
     {

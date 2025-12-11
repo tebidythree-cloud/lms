@@ -39,8 +39,14 @@ export type TopLearner = {
 
 export type ExpiringCert = {
   userId: string;
-  userName: string;
+  userName:string;
   userAvatar: string;
   courseName: string;
   expiryDate: string;
+};
+
+export type TrainingTarget = {
+  targetPercentage: number;
+  totalEmployees: number;
+  trainedCount: number;
 };

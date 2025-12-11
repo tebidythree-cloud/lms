@@ -10,7 +10,6 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   Users,
-  BookCheck,
   ClipboardList,
   ArrowUp,
   TrendingUp,
@@ -31,11 +30,12 @@ import {
   dashboardData,
   expiringCerts,
   topLearners,
+  trainingTarget,
 } from '@/lib/mock-data';
+import { TrainingGoalCard } from '@/components/dashboard/training-goal-card';
 
 const icons: { [key: string]: LucideIcon } = {
   users: Users,
-  bookCheck: BookCheck,
   clipboardList: ClipboardList,
 };
 
@@ -242,6 +242,7 @@ export default function AdminDashboardPage() {
         {dashboardData.stats.map((stat) => (
           <KpiCard key={stat.title} {...stat} />
         ))}
+        <TrainingGoalCard data={trainingTarget} />
       </div>
 
       <div className="grid grid-cols-1 gap-6">
