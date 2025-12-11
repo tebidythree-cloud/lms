@@ -7,7 +7,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const protectedRoutes: Record<Role, string[]> = {
-    admin: ['/dashboard', '/courses'],
+    admin: ['/dashboard', '/courses', '/requests', '/learners', '/reports', '/settings'],
     trainee: ['/learn'],
     partner: ['/portal'],
     none: [],

@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import {
-  BookOpen,
-  Briefcase,
   Home,
-  Settings,
+  BookOpen,
   Users,
+  Briefcase,
+  BarChart3,
+  Settings,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -22,9 +23,10 @@ import { usePathname } from 'next/navigation';
 
 const menuItems = [
   { href: '/dashboard', icon: Home, label: 'لوحة التحكم' },
-  { href: '/courses', icon: BookOpen, label: 'الدورات' },
-  { href: '/learners', icon: Users, label: 'المتعلمون' },
   { href: '/requests', icon: Briefcase, label: 'الطلبات' },
+  { href: '/learners', icon: Users, label: 'المتعلمون' },
+  { href: '/courses', icon: BookOpen, label: 'الدورات' },
+  { href: '/reports', icon: BarChart3, label: 'التقارير' },
 ];
 
 export default function AppSidebar() {
@@ -57,8 +59,8 @@ export default function AppSidebar() {
       <SidebarFooter className="border-t">
         <SidebarMenu>
           <SidebarMenuItem>
-             <SidebarMenuButton asChild tooltip="Settings" isActive={pathname.startsWith('/settings')}>
-                <Link href="#">
+             <SidebarMenuButton asChild tooltip="الإعدادات" isActive={pathname.startsWith('/settings')}>
+                <Link href="/settings">
                   <Settings />
                   <span className="text-base">الإعدادات</span>
                 </Link>
