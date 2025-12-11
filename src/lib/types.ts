@@ -28,3 +28,19 @@ export type ExternalCourse = {
   provider: string;
   url: string;
 };
+
+export type TopLearner = {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  points: number;
+  rank: number;
+};
+
+export type ExpiringCert = {
+  userId: string;
+  userName: string;
+  userAvatar: string;
+  courseName: string;
+  expiryDate: string;
+};
