@@ -42,18 +42,16 @@ export default function AppSidebar() {
         <SidebarMenu>
           {menuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href} legacyBehavior passHref>
-                <SidebarMenuButton
-                  asChild
-                  tooltip={item.label}
-                  isActive={pathname.startsWith(item.href)}
-                >
-                  <a>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </a>
-                </SidebarMenuButton>
-              </Link>
+              <SidebarMenuButton
+                asChild
+                tooltip={item.label}
+                isActive={pathname.startsWith(item.href)}
+              >
+                <Link href={item.href}>
+                  <item.icon />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
@@ -61,14 +59,12 @@ export default function AppSidebar() {
       <SidebarFooter className="border-t">
         <SidebarMenu>
           <SidebarMenuItem>
-             <Link href="/settings" legacyBehavior passHref>
-                <SidebarMenuButton asChild tooltip="Settings" isActive={pathname.startsWith('/settings')}>
-                   <a>
-                    <Settings />
-                    <span>الإعدادات</span>
-                  </a>
-                </SidebarMenuButton>
-              </Link>
+             <SidebarMenuButton asChild tooltip="Settings" isActive={pathname.startsWith('/settings')}>
+                <Link href="/settings">
+                  <Settings />
+                  <span>الإعدادات</span>
+                </Link>
+              </SidebarMenuButton>
           </SidebarMenuItem>
            <SidebarMenuItem>
             <SidebarMenuButton tooltip="Profile">

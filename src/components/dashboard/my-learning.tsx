@@ -12,9 +12,11 @@ export function MyLearning() {
       <CardHeader>
         <div className="flex items-center justify-between">
             <CardTitle>تعلمي الحالي</CardTitle>
-            <Button variant="ghost" size="sm">
-                عرض الكل
-                <ArrowLeft className="mr-2 h-4 w-4" />
+            <Button variant="ghost" size="sm" asChild>
+                <Link href="#">
+                    عرض الكل
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                </Link>
             </Button>
         </div>
         <CardDescription>أكمل من حيث توقفت.</CardDescription>
