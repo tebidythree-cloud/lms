@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, LogOut, PanelLeft, PanelRight } from 'lucide-react';
+import { Bell, LogOut, PanelLeft, Search } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,7 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { signOut } from '@/app/auth/actions';
 import { useAuth } from '@/hooks/use-auth';
 import { useSidebar } from '../ui/sidebar';
+import { Input } from '../ui/input';
 
 export default function AppHeader() {
     const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-1');
@@ -26,38 +27,43 @@ export default function AppHeader() {
     const userFallback = userName.charAt(0).toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-transparent px-4 sm:px-6">
-      <Button variant="ghost" size="icon" className="md:hidden" asChild>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button size="icon" variant="outline" className="sm:hidden">
-              <PanelRight className="h-5 w-5" />
-              <span className="sr-only">فتح/إغلاق القائمة</span>
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="sm:max-w-xs p-0">
-            <AppSidebar />
-          </SheetContent>
-        </Sheet>
-      </Button>
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-muted/40 px-4 backdrop-blur-sm sm:px-6">
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button size="icon" variant="outline" className="sm:hidden">
+            <PanelLeft className="h-5 w-5" />
+            <span className="sr-only">فتح القائمة</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="right" className="sm:max-w-xs p-0">
+          <AppSidebar />
+        </SheetContent>
+      </Sheet>
 
-       <Button variant="ghost" size="icon" className="hidden md:flex" onClick={toggleSidebar}>
+       <Button variant="ghost" size="icon" className="hidden sm:flex" onClick={toggleSidebar}>
           <PanelLeft className="h-5 w-5" />
           <span className="sr-only">فتح/إغلاق القائمة</span>
       </Button>
+      
+      <div className="relative ml-auto flex-1 md:grow-0">
+        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input
+          type="search"
+          placeholder="بحث..."
+          className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+        />
+      </div>
 
-      <div className="flex items-center gap-4 ml-auto">
+
+      <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" className="rounded-full">
           <Bell className="h-5 w-5" />
           <span className="sr-only">عرض الإشعارات</span>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex items-center gap-2 rounded-full p-1 pr-2">
-              <div className='text-right'>
-                <p className='text-sm font-medium'>{userName}</p>
-              </div>
-              <Avatar className='h-8 w-8'>
+            <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+              <Avatar className='h-9 w-9'>
                 <AvatarImage src={userAvatar?.imageUrl} alt="User Avatar" data-ai-hint={userAvatar?.imageHint} />
                 <AvatarFallback>{userFallback}</AvatarFallback>
               </Avatar>
@@ -65,7 +71,7 @@ export default function AppHeader() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>حسابي</DropdownMenuLabel>
+            <DropdownMenuLabel>{userName}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem>الإعدادات</DropdownMenuItem>
             <DropdownMenuItem>الدعم</DropdownMenuItem>

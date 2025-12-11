@@ -7,7 +7,6 @@ import {
   Home,
   Settings,
   Users,
-  Award,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -20,8 +19,6 @@ import {
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
 import { usePathname } from 'next/navigation';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const menuItems = [
   { href: '/dashboard', icon: Home, label: 'لوحة التحكم' },
@@ -32,11 +29,10 @@ const menuItems = [
 
 export default function AppSidebar() {
   const pathname = usePathname();
-  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-1');
 
   return (
-    <Sidebar side="right" collapsible="icon" className="border-l bg-white group/sidebar-wrapper:bg-transparent">
-      <SidebarHeader className="border-b">
+    <Sidebar side="right" collapsible="icon" className="border-l bg-card group-data-[sidebar-collapsed=true]/sidebar-wrapper:bg-transparent">
+      <SidebarHeader className="border-b h-16">
         <Logo />
       </SidebarHeader>
       <SidebarContent className="flex-1">
@@ -47,7 +43,7 @@ export default function AppSidebar() {
                 asChild
                 tooltip={item.label}
                 isActive={pathname.startsWith(item.href)}
-                className="data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700"
+                className="data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
               >
                 <Link href={item.href}>
                   <item.icon />
@@ -62,7 +58,7 @@ export default function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
              <SidebarMenuButton asChild tooltip="Settings" isActive={pathname.startsWith('/settings')}>
-                <Link href="/settings">
+                <Link href="#">
                   <Settings />
                   <span className="text-base">الإعدادات</span>
                 </Link>
