@@ -21,20 +21,21 @@ import {
 import { Logo } from '@/components/logo';
 import { usePathname } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const menuItems = [
   { href: '/dashboard', icon: Home, label: 'لوحة التحكم' },
   { href: '/courses', icon: BookOpen, label: 'الدورات' },
-  { href: '/marketplace', icon: Briefcase, label: 'السوق' },
-  { href: '/leaderboard', icon: Award, label: 'لوحة الصدارة' },
-  { href: '/team', icon: Users, label: 'فريق العمل' },
+  { href: '/learners', icon: Users, label: 'المتعلمون' },
+  { href: '/requests', icon: Briefcase, label: 'الطلبات' },
 ];
 
 export default function AppSidebar() {
   const pathname = usePathname();
+  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-1');
 
   return (
-    <Sidebar side="right" className="border-l">
+    <Sidebar side="right" className="border-l bg-white group/sidebar-wrapper:bg-transparent">
       <SidebarHeader className="border-b">
         <Logo />
       </SidebarHeader>
@@ -46,6 +47,7 @@ export default function AppSidebar() {
                 asChild
                 tooltip={item.label}
                 isActive={pathname.startsWith(item.href)}
+                className="data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700"
               >
                 <Link href={item.href}>
                   <item.icon />
@@ -65,15 +67,6 @@ export default function AppSidebar() {
                   <span>الإعدادات</span>
                 </Link>
               </SidebarMenuButton>
-          </SidebarMenuItem>
-           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Profile">
-               <Avatar className="h-7 w-7">
-                <AvatarImage src="https://picsum.photos/seed/user/100/100" alt="User Avatar" />
-                <AvatarFallback>AM</AvatarFallback>
-              </Avatar>
-              <span>أحمد المحمد</span>
-            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

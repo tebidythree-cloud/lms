@@ -8,37 +8,37 @@ body {
 
 @layer base {
   :root {
-    --background: 210 29% 97%; /* #F0F4F8 */
+    --background: 220 20% 97%; /* bg-slate-50 like */
     --foreground: 222 84% 5%; /* darker slate for high contrast */
     --card: 0 0% 100%;
     --card-foreground: 222 84% 5%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 84% 5%;
-    --primary: 217 89% 61%; /* #4285F4 */
+    --primary: 217 89% 50%; /* Google Blue #1a73e8 */
     --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222 47.4% 11.2%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 133 35% 56%; /* #67B979 */
-    --accent-foreground: 0 0% 100%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 214 31.8% 91.4%;
-    --input: 214 31.8% 91.4%;
-    --ring: 217 89% 61%;
+    --border: 220 13% 91%; /* slate-200 */
+    --input: 220 13% 91%;
+    --ring: 217 89% 50%;
     --chart-1: 217 89% 61%;
     --chart-2: 133 35% 56%;
     --chart-3: 358 75% 59%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
+    --radius: 0.75rem; /* For rounded-2xl */
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 222 84% 5%;
     --sidebar-primary: 217 89% 61%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 29% 97%;
-    --sidebar-accent-foreground: 217 89% 61%;
+    --sidebar-accent: 210 100% 96%; /* bg-blue-50 */
+    --sidebar-accent-foreground: 217 89% 40%; /* text-blue-700 */
     --sidebar-border: 214 31.8% 91.4%;
     --sidebar-ring: 217 89% 61%;
   }
@@ -55,8 +55,8 @@ body {
     --secondary-foreground: 210 40% 98%;
     --muted: 217 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 133 40% 65%;
-    --accent-foreground: 222 47.4% 11.2%;
+    --accent: 217 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
     --border: 217 32.6% 17.5%;
