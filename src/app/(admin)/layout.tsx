@@ -11,7 +11,7 @@ export default function AdminLayout({
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-muted/40 dark:bg-background">
         <AppSidebar />
-        <div className="flex flex-col sm:gap-4 sm:py-4 w-full group-data-[sidebar-collapsed=false]/sidebar-wrapper:sm:pr-[16rem] group-data-[sidebar-collapsed=true]/sidebar-wrapper:sm:pr-[4.5rem] transition-all duration-300 ease-in-out">
+        <div className="flex flex-col sm:gap-4 sm:py-4 w-full sm:mr-[var(--sidebar-width-icon)] md:mr-[var(--sidebar-width)] group-data-[sidebar-collapsed=true]/sidebar-wrapper:sm:mr-[var(--sidebar-width-icon)] group-data-[sidebar-collapsed=false]/sidebar-wrapper:md:mr-[var(--sidebar-width)] transition-all duration-300 ease-in-out">
             <AppHeader />
             <main className="flex-1 p-4 sm:px-6 sm:py-0">
                 {children}
