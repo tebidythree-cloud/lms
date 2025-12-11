@@ -57,7 +57,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
           email: user?.email || '',
           jobTitle: user?.jobTitle || '',
           departmentId: user?.departmentId || undefined,
-          role: user?.role || undefined,
+          role: user?.role || 'learner',
         },
       });
     
@@ -70,7 +70,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent dir="rtl" className="sm:max-w-[425px]">
         <DialogHeader className="text-right">
           <DialogTitle>{user ? 'تعديل بيانات المتعلم' : 'إضافة متعلم جديد'}</DialogTitle>
           <DialogDescription>
@@ -99,7 +99,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
                         <FormItem>
                             <FormLabel>البريد الإلكتروني</FormLabel>
                             <FormControl>
-                                <Input placeholder="k.ahmad@company.com" {...field} />
+                                <Input dir="ltr" className="text-left" placeholder="k.ahmad@company.com" {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -124,7 +124,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>القسم</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} dir="rtl">
                             <FormControl>
                             <SelectTrigger>
                                 <SelectValue placeholder="اختر قسمًا" />
@@ -146,7 +146,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>الدور</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} dir="rtl">
                             <FormControl>
                             <SelectTrigger>
                                 <SelectValue placeholder="اختر دورًا" />
@@ -161,7 +161,7 @@ export function AddUserDialog({ children, user, open, onOpenChange }: AddUserDia
                         </FormItem>
                     )}
                 />
-                <DialogFooter className="sm:justify-start">
+                <DialogFooter className="!justify-start pt-4">
                     <Button type="submit">{user ? 'حفظ التغييرات' : 'إضافة متعلم'}</Button>
                 </DialogFooter>
             </form>

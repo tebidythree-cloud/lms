@@ -94,7 +94,7 @@ export function UsersTable({ users, departments }: UsersTableProps) {
 
   return (
     <>
-    <Card>
+    <Card dir="rtl">
         <CardHeader className="text-right">
             <CardTitle>قائمة المتعلمين</CardTitle>
             <CardDescription>عرض وإدارة جميع المتعلمين في النظام.</CardDescription>
@@ -152,13 +152,13 @@ export function UsersTable({ users, departments }: UsersTableProps) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
-                                <DropdownMenuItem onSelect={() => setEditingUser(user)}>
-                                    تعديل
-                                    <Edit className="me-2 h-4 w-4" />
+                                <DropdownMenuItem onSelect={() => setEditingUser(user)} className="justify-end">
+                                    <Edit className="ml-2 h-4 w-4" />
+                                    <span>تعديل</span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive">
-                                    إلغاء التنشيط
-                                    <UserX className="me-2 h-4 w-4" />
+                                <DropdownMenuItem className="text-destructive justify-end">
+                                    <UserX className="ml-2 h-4 w-4" />
+                                    <span>إلغاء التنشيط</span>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                             </DropdownMenu>

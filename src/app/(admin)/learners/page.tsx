@@ -21,12 +21,12 @@ import { Input } from '@/components/ui/input';
 function DepartmentCard({ department }: { department: any }) {
     return (
         <Card>
-            <CardHeader>
+            <CardHeader className="text-right">
                 <CardTitle>{department.name}</CardTitle>
                 <CardDescription>{department.employeeCount} موظف</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="space-y-2">
+                <div className="space-y-2 text-right">
                     <label htmlFor={`budget-${department.id}`} className="text-sm font-medium text-muted-foreground">
                         ميزانية التدريب (SAR)
                     </label>
@@ -34,7 +34,7 @@ function DepartmentCard({ department }: { department: any }) {
                         id={`budget-${department.id}`}
                         type="number"
                         defaultValue={department.trainingBudget}
-                        className="font-semibold"
+                        className="font-semibold text-right"
                     />
                 </div>
             </CardContent>
@@ -45,22 +45,22 @@ function DepartmentCard({ department }: { department: any }) {
 
 export default function LearnersPage() {
   return (
-    <Tabs defaultValue="learners" className="space-y-4">
+    <Tabs defaultValue="learners" dir="rtl" className="space-y-4">
       <div className="flex items-center justify-between">
+        <TabsList>
+          <TabsTrigger value="learners">المتعلمون</TabsTrigger>
+          <TabsTrigger value="departments">الأقسام</TabsTrigger>
+        </TabsList>
         <AddUserDialog>
             <Button>
                 <PlusCircle className="me-2 h-4 w-4" />
                 إضافة متعلم جديد
             </Button>
         </AddUserDialog>
-        <TabsList>
-          <TabsTrigger value="learners">المتعلمون</TabsTrigger>
-          <TabsTrigger value="departments">الأقسام</TabsTrigger>
-        </TabsList>
       </div>
 
       <TabsContent value="learners" className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 text-right">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
@@ -95,7 +95,7 @@ export default function LearnersPage() {
 
       <TabsContent value="departments" className="space-y-4">
         <Card>
-          <CardHeader>
+          <CardHeader className="text-right">
             <CardTitle>إدارة الأقسام</CardTitle>
             <CardDescription>
               عرض وتعديل ميزانيات التدريب لكل قسم.
