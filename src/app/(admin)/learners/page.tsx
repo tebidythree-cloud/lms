@@ -67,16 +67,16 @@ export default function LearnersPage() {
   return (
     <Tabs defaultValue="learners" dir="rtl" className="space-y-4">
       <div className="flex items-center justify-between">
-         <AddUserDialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen} onAddUser={handleAddUser}>
-            <Button onClick={() => setIsAddUserOpen(true)}>
-                <PlusCircle className="me-2 h-4 w-4" />
-                إضافة متعلم جديد
-            </Button>
-        </AddUserDialog>
         <TabsList>
           <TabsTrigger value="learners">المتعلمون</TabsTrigger>
           <TabsTrigger value="departments">الأقسام</TabsTrigger>
         </TabsList>
+        <AddUserDialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen} onAddUser={handleAddUser}>
+            <Button onClick={() => setIsAddUserOpen(true)}>
+                <PlusCircle className="ml-2 h-4 w-4" />
+                إضافة متعلم جديد
+            </Button>
+        </AddUserDialog>
       </div>
 
       <TabsContent value="learners" className="space-y-4">
