@@ -31,7 +31,7 @@ export default function AppSidebar() {
   const pathname = usePathname();
 
   return (
-    <Sidebar side="right" collapsible="icon" className="border-l bg-card group-data-[sidebar-collapsed=true]/sidebar-wrapper:bg-transparent">
+    <Sidebar side="right" collapsible="icon" className="border-l bg-card">
       <SidebarHeader className="border-b h-16">
         <Logo />
       </SidebarHeader>
