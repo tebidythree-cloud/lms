@@ -26,6 +26,7 @@ export type CourseUnit = {
   title: string;
   type: CourseUnitType;
   isDraft: boolean;
+  isGenerated?: boolean;
   // Video-specific
   duration?: number; // in minutes
   url?: string;

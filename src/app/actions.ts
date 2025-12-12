@@ -3,7 +3,12 @@
 import { z } from 'zod';
 import { suggestLearningPaths, SuggestLearningPathsInput } from '@/ai/flows/suggest-learning-paths';
 import { mockAvailableCoursesForAI, mockHistoricalDataForAI } from '@/lib/mock-data';
+import { generateCurriculum, GenerateCurriculumInput } from '@/ai/flows/generate-curriculum';
+import { doc, updateDoc, DocumentReference } from 'firebase/firestore';
+import { CourseSection, CourseUnit } from '@/lib/types';
 
+
+// == AI Learning Path Suggester ==
 const SuggestionSchema = z.object({
   employeeRole: z.string().min(1, { message: 'الرجاء اختيار دور وظيفي.' }),
 });
@@ -65,4 +70,53 @@ export async function getLearningPathSuggestion(prevState: SuggestionState, form
     console.error(error);
     return { message: 'حدث خطأ أثناء الاتصال بالذكاء الاصطناعي. الرجاء المحاولة مرة أخرى.' };
   }
+}
+
+
+// == AI Curriculum Generator ==
+
+export type CurriculumGeneratorState = {
+    message?: string;
+    errors?: string;
+    curriculum?: CourseSection[] | null;
+}
+
+export async function generateCurriculumAction(
+    courseRef: DocumentReference,
+    prevState: CurriculumGeneratorState, 
+    formData: FormData
+): Promise<CurriculumGeneratorState> {
+    const title = formData.get('title') as string;
+    const description = formData.get('description') as string;
+
+    if (!title) {
+        return { errors: "Course title is required to generate a curriculum." };
+    }
+
+    try {
+        const aiInput: GenerateCurriculumInput = { title, description };
+        const result = await generateCurriculum(aiInput);
+        
+        if (result && result.curriculum) {
+            // Add unique IDs to sections and units
+            const curriculumWithIds: CourseSection[] = result.curriculum.map(section => ({
+                ...section,
+                id: `section_${Date.now()}_${Math.random()}`,
+                units: section.units.map(unit => ({
+                    ...unit,
+                    id: `unit_${Date.now()}_${Math.random()}`,
+                    isDraft: true,
+                    isGenerated: true,
+                } as CourseUnit)),
+            }));
+            
+            await updateDoc(courseRef, { curriculum: curriculumWithIds });
+            return { message: 'Curriculum generated successfully!', curriculum: curriculumWithIds };
+        }
+        return { errors: "Failed to generate curriculum from AI." };
+
+    } catch (error) {
+        console.error("AI Curriculum Generation Error: ", error);
+        return { errors: "An unexpected error occurred while generating the curriculum." };
+    }
 }

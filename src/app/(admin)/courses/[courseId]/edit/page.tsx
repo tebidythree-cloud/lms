@@ -12,6 +12,7 @@ import { Loader2, Eye, Settings, ArrowRight, Video, FileText, MapPin } from 'luc
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CurriculumBuilder } from '@/components/admin/courses/curriculum-builder';
+import { AiCurriculumGenerator } from '@/components/admin/courses/ai-curriculum-generator';
 
 function StudioLoadingSkeleton() {
     return (
@@ -156,6 +157,8 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
     }
   }, [course, courseRef, selectedUnit]);
 
+  const hasCurriculum = course && course.curriculum && course.curriculum.length > 0;
+
   if (courseLoading) {
     return <StudioLoadingSkeleton />;
   }
@@ -199,7 +202,9 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_400px] overflow-hidden">
             {/* Main Canvas */}
             <main className="flex-1 overflow-y-auto bg-white">
-                {selectedUnit ? (
+                {!hasCurriculum ? (
+                    <AiCurriculumGenerator course={course} courseRef={courseRef} />
+                ) : selectedUnit ? (
                     <UnitEditor 
                         unit={selectedUnit} 
                         onUnitChange={handleUnitChange}
