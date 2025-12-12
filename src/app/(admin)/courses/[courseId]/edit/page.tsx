@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { use, useMemo, useState, useEffect } from 'react';
+import React, { use, useMemo, useState, useEffect, useCallback } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
 import type { Course, CourseUnit } from '@/lib/types';
@@ -12,7 +12,6 @@ import { Loader2, Eye, Settings, ArrowRight, Video, FileText, MapPin } from 'luc
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CurriculumBuilder } from '@/components/admin/courses/curriculum-builder';
-import { UnitEditorSheet } from '@/components/admin/courses/unit-editor-sheet'; // We'll adapt this
 
 function StudioLoadingSkeleton() {
     return (
@@ -36,22 +35,11 @@ function StudioLoadingSkeleton() {
     );
 }
 
-function UnitEditor({ unit, onSave }: { unit: CourseUnit, onSave: (unit: CourseUnit) => void }) {
-    // This component will now live inside the main canvas
-    // It's a simplified version of the old UnitEditorSheet logic
-    const [editedUnit, setEditedUnit] = useState(unit);
-
-    useEffect(() => {
-        setEditedUnit(unit);
-    }, [unit]);
-
+function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnitChange: (field: keyof CourseUnit, value: any) => void, isSaving: boolean }) {
+    
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setEditedUnit(prev => ({ ...prev, [name]: value }));
-    };
-
-    const handleSave = () => {
-        onSave(editedUnit);
+        onUnitChange(name as keyof CourseUnit, value);
     };
 
     const UnitIcon = {
@@ -68,34 +56,33 @@ function UnitEditor({ unit, onSave }: { unit: CourseUnit, onSave: (unit: CourseU
                     <UnitIcon className="h-6 w-6 text-primary" />
                 </div>
                 <h2 className="text-2xl font-bold">تحرير الوحدة</h2>
+                {isSaving && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
             </div>
             
             <div className="space-y-6 max-w-2xl">
                 <div className="space-y-2">
                     <label className="text-sm font-medium">عنوان الوحدة</label>
-                    <Input name="title" value={editedUnit.title} onChange={handleInputChange} className="text-lg"/>
+                    <Input name="title" value={unit.title} onBlur={handleInputChange} className="text-lg"/>
                 </div>
 
                 {unit.type === 'article' && (
                      <div className="space-y-2">
                         <label className="text-sm font-medium">المحتوى</label>
-                        <Textarea name="content" value={editedUnit.content || ''} onChange={handleInputChange} rows={15} />
+                        <Textarea name="content" defaultValue={unit.content || ''} onBlur={handleInputChange} rows={15} />
                     </div>
                 )}
                 {unit.type === 'video' && (
                      <div className="space-y-2">
                         <label className="text-sm font-medium">رابط الفيديو</label>
-                        <Input name="url" value={editedUnit.url || ''} onChange={handleInputChange} placeholder="https://youtube.com/..." />
+                        <Input name="url" defaultValue={unit.url || ''} onBlur={handleInputChange} placeholder="https://youtube.com/..." />
                     </div>
                 )}
                  {unit.type === 'in-person' && (
                      <div className="space-y-2">
                         <label className="text-sm font-medium">الموقع</label>
-                        <Input name="location" value={editedUnit.location || ''} onChange={handleInputChange} placeholder="قاعة الاجتماعات الرئيسية" />
+                        <Input name="location" defaultValue={unit.location || ''} onBlur={handleInputChange} placeholder="قاعة الاجتماعات الرئيسية" />
                     </div>
                 )}
-
-                <Button onClick={handleSave}>حفظ التغييرات</Button>
             </div>
         </div>
     );
@@ -120,20 +107,23 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
   useEffect(() => {
     if (course) {
       setTitle(course.title);
-      // If a unit was selected, find its latest version in the updated course
       if (selectedUnit) {
           const newUnitVersion = course.curriculum?.flatMap(s => s.units).find(u => u.id === selectedUnit.id);
-          setSelectedUnit(newUnitVersion || null);
+          if (newUnitVersion) {
+            setSelectedUnit(newUnitVersion);
+          } else {
+            setSelectedUnit(null); // The unit was deleted, so deselect it
+          }
       }
     }
-  }, [course]);
+  }, [course, selectedUnit]);
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setTitle(e.target.value);
   };
 
   const handleTitleBlur = async () => {
-    if (course && course.title !== title && firestore && courseRef) {
+    if (course && course.title !== title && courseRef) {
       setIsSaving(true);
       try {
         await updateDoc(courseRef, { title: title });
@@ -145,19 +135,33 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
     }
   };
   
-  const handleUnitUpdate = async (updatedUnit: CourseUnit) => {
-    if (!course || !courseRef) return;
+  const handleUnitChange = useCallback(async (field: keyof CourseUnit, value: any) => {
+    if (!course || !courseRef || !selectedUnit) return;
+    
+    // Create an optimistic update for the UI immediately
+    const updatedUnit = { ...selectedUnit, [field]: value };
+    setSelectedUnit(updatedUnit); // Update local state for the editor
+
     const updatedCurriculum = course.curriculum.map(section => ({
         ...section,
         units: section.units.map(unit =>
-            unit.id === updatedUnit.id ? { ...updatedUnit, isDraft: false } : unit
+            unit.id === updatedUnit.id ? updatedUnit : unit
         )
     }));
+    // Optimistically update the main course object
+    setCourse(prev => prev ? { ...prev, curriculum: updatedCurriculum } : null);
 
-    await updateDoc(courseRef, { curriculum: updatedCurriculum });
-    // Firestore listener will update the course state, which will update the editor
-    setCourse(prev => prev ? ({ ...prev, curriculum: updatedCurriculum }) : null);
-  };
+    // Then, save to Firestore
+    setIsSaving(true);
+    try {
+        await updateDoc(courseRef, { curriculum: updatedCurriculum });
+    } catch (error) {
+        console.error('Failed to update unit', error);
+        // Optionally, revert the optimistic update here
+    } finally {
+        setIsSaving(false);
+    }
+  }, [course, courseRef, selectedUnit, setCourse]);
 
   if (courseLoading) {
     return <StudioLoadingSkeleton />;
@@ -203,7 +207,11 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
             {/* Main Canvas */}
             <main className="flex-1 overflow-y-auto bg-white">
                 {selectedUnit ? (
-                    <UnitEditor unit={selectedUnit} onSave={handleUnitUpdate} />
+                    <UnitEditor 
+                        unit={selectedUnit} 
+                        onUnitChange={handleUnitChange}
+                        isSaving={isSaving}
+                    />
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full text-center p-8">
                         <div className="p-4 bg-muted rounded-full mb-4">
