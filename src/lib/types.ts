@@ -21,6 +21,14 @@ export type Department = {
 
 export type CourseUnitType = 'video' | 'article' | 'in-person' | 'quiz';
 
+export type QuizQuestion = {
+  id: string;
+  text: string;
+  options: { id: string; text: string }[];
+  correctOptionId: string;
+};
+
+
 export type CourseUnit = {
   id: string;
   title: string;
@@ -38,6 +46,8 @@ export type CourseUnit = {
   startTime?: any; // Allow serverTimestamp
   endTime?: any; // Allow serverTimestamp
   capacity?: number;
+  // Quiz-specific
+  questions?: QuizQuestion[];
 };
 
 export type CourseSection = {

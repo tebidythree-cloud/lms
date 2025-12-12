@@ -45,11 +45,11 @@ const unitTypes = [
   {
     type: 'quiz' as CourseUnitType,
     title: 'اختبار قصير',
-    description: 'تقييم فهم المتعلمين (قريباً).',
+    description: 'تقييم فهم المتعلمين.',
     icon: HelpCircle,
     color: 'text-yellow-500',
     bgColor: 'bg-yellow-50',
-    disabled: true,
+    disabled: false,
   },
 ];
 
