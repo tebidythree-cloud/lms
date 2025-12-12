@@ -37,7 +37,7 @@ function StudioLoadingSkeleton() {
 
 function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnitChange: (field: keyof CourseUnit, value: any) => void, isSaving: boolean }) {
     
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const handleInputBlur = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         onUnitChange(name as keyof CourseUnit, value);
     };
@@ -62,25 +62,25 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
             <div className="space-y-6 max-w-2xl">
                 <div className="space-y-2">
                     <label className="text-sm font-medium">عنوان الوحدة</label>
-                    <Input name="title" value={unit.title} onBlur={handleInputChange} className="text-lg"/>
+                    <Input key={unit.id} name="title" defaultValue={unit.title} onBlur={handleInputBlur} className="text-lg"/>
                 </div>
 
                 {unit.type === 'article' && (
                      <div className="space-y-2">
                         <label className="text-sm font-medium">المحتوى</label>
-                        <Textarea name="content" defaultValue={unit.content || ''} onBlur={handleInputChange} rows={15} />
+                        <Textarea key={unit.id} name="content" defaultValue={unit.content || ''} onBlur={handleInputBlur} rows={15} />
                     </div>
                 )}
                 {unit.type === 'video' && (
                      <div className="space-y-2">
                         <label className="text-sm font-medium">رابط الفيديو</label>
-                        <Input name="url" defaultValue={unit.url || ''} onBlur={handleInputChange} placeholder="https://youtube.com/..." />
+                        <Input key={unit.id} name="url" defaultValue={unit.url || ''} onBlur={handleInputBlur} placeholder="https://youtube.com/..." />
                     </div>
                 )}
                  {unit.type === 'in-person' && (
                      <div className="space-y-2">
                         <label className="text-sm font-medium">الموقع</label>
-                        <Input name="location" defaultValue={unit.location || ''} onBlur={handleInputChange} placeholder="قاعة الاجتماعات الرئيسية" />
+                        <Input key={unit.id} name="location" defaultValue={unit.location || ''} onBlur={handleInputBlur} placeholder="قاعة الاجتماعات الرئيسية" />
                     </div>
                 )}
             </div>
@@ -138,30 +138,23 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
   const handleUnitChange = useCallback(async (field: keyof CourseUnit, value: any) => {
     if (!course || !courseRef || !selectedUnit) return;
     
-    // Create an optimistic update for the UI immediately
-    const updatedUnit = { ...selectedUnit, [field]: value };
-    setSelectedUnit(updatedUnit); // Update local state for the editor
-
-    const updatedCurriculum = course.curriculum.map(section => ({
-        ...section,
-        units: section.units.map(unit =>
-            unit.id === updatedUnit.id ? updatedUnit : unit
-        )
-    }));
-    // Optimistically update the main course object
-    setCourse(prev => prev ? { ...prev, curriculum: updatedCurriculum } : null);
-
-    // Then, save to Firestore
     setIsSaving(true);
     try {
+        const updatedCurriculum = course.curriculum.map(section => ({
+            ...section,
+            units: section.units.map(unit =>
+                unit.id === selectedUnit.id ? { ...unit, [field]: value } : unit
+            )
+        }));
         await updateDoc(courseRef, { curriculum: updatedCurriculum });
+        // The useDoc hook will automatically update the course data,
+        // which will trigger the useEffect to update selectedUnit
     } catch (error) {
         console.error('Failed to update unit', error);
-        // Optionally, revert the optimistic update here
     } finally {
         setIsSaving(false);
     }
-  }, [course, courseRef, selectedUnit, setCourse]);
+  }, [course, courseRef, selectedUnit]);
 
   if (courseLoading) {
     return <StudioLoadingSkeleton />;
@@ -182,7 +175,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
             <div className="flex-1 flex items-center gap-2">
             {isSaving && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
             <Input
-                value={title}
+                defaultValue={title}
                 onChange={handleTitleChange}
                 onBlur={handleTitleBlur}
                 className="text-xl font-semibold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto bg-transparent"
