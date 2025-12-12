@@ -29,6 +29,7 @@ import { MultiSelect } from '@/components/ui/multi-select';
 import { useToast } from '@/hooks/use-toast';
 import type { Course, Department } from '@/lib/types';
 import { UploadCloud, Loader2 } from 'lucide-react';
+import Image from 'next/image';
 
 type CourseSettingsSheetProps = {
   open: boolean;
@@ -38,6 +39,8 @@ type CourseSettingsSheetProps = {
 
 const courseSettingsSchema = z.object({
   description: z.string().optional(),
+  imageUrl: z.string().optional(),
+  imageHint: z.string().optional(),
   type: z.enum(['online', 'in-person', 'hybrid']),
   assignedTo: z.union([z.literal('all'), z.array(z.string())]),
   features: z.object({
@@ -59,15 +62,21 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
     handleSubmit,
     control,
     reset,
+    setValue,
+    watch,
     formState: { isSubmitting, isDirty },
   } = useForm<CourseSettingsFormValues>({
     resolver: zodResolver(courseSettingsSchema),
   });
 
+  const imageUrl = watch('imageUrl');
+
   useEffect(() => {
-    if (course) {
+    if (course && open) {
       reset({
         description: course.description || '',
+        imageUrl: course.imageUrl || '',
+        imageHint: course.imageHint || '',
         type: course.type || 'online',
         assignedTo: course.assignedTo || 'all',
         features: {
@@ -82,12 +91,19 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
 
     try {
       const courseRef = doc(firestore, 'courses', course.id);
-      await updateDoc(courseRef, {
+      
+      // Construct the update object carefully
+      const updateData: Partial<Course> = {
         description: data.description,
         type: data.type,
         assignedTo: data.assignedTo,
         'features.aiTutor': data.features.aiTutor,
-      });
+        imageUrl: data.imageUrl,
+        imageHint: data.imageHint,
+      };
+
+      await updateDoc(courseRef, updateData);
+
       toast({
         title: 'تم الحفظ بنجاح',
         description: 'تم تحديث إعدادات الدورة.',
@@ -102,6 +118,21 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
       });
     }
   };
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        // In a real app, you'd upload this to Firebase Storage and get a URL.
+        // For now, we'll use a local blob URL for immediate preview.
+        const blobUrl = URL.createObjectURL(file);
+        setValue('imageUrl', blobUrl, { shouldDirty: true });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   const departmentOptions = departments?.map((dept) => ({ label: dept.name, value: dept.id! })) || [];
 
@@ -128,9 +159,21 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
               <TabsContent value="general" className="p-6 space-y-6">
                 <div className="space-y-2">
                   <Label>صورة الدورة المصغرة</Label>
-                  <div className="aspect-video rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/50">
-                    <UploadCloud className="h-8 w-8 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">انقر للرفع أو اسحب وأفلت</p>
+                  <div className="relative aspect-video rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/50">
+                    {imageUrl ? (
+                        <Image src={imageUrl} alt="Course Thumbnail" fill className="object-cover rounded-md" />
+                    ) : (
+                        <>
+                            <UploadCloud className="h-8 w-8 text-muted-foreground" />
+                            <p className="text-sm text-muted-foreground">انقر للرفع أو اسحب وأفلت</p>
+                        </>
+                    )}
+                     <input 
+                        type="file" 
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                     />
                   </div>
                 </div>
                 <div className="space-y-2">
