@@ -114,16 +114,16 @@ export function CourseBuilderForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <form dir="rtl" onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
         <div className="flex items-center justify-between sticky top-16 bg-background/95 backdrop-blur-sm z-10 py-4 -my-4">
-          <div>
+          <div className="text-right">
             <h2 className="text-3xl font-bold tracking-tight">{initialData ? 'تعديل الدورة' : 'إنشاء دورة جديدة'}</h2>
             <p className="text-muted-foreground">
               {initialData ? `تعديل تفاصيل دورة "${initialData.title}"` : 'املأ النموذج لإنشاء دورة تدريبية جديدة.'}
             </p>
           </div>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            {isSaving ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Save className="ml-2 h-4 w-4" />}
             {initialData ? 'حفظ التغييرات' : 'حفظ ونشر'}
           </Button>
         </div>
@@ -138,13 +138,13 @@ export function CourseBuilderForm({
           {/* TAB 1: BASIC INFO */}
           <TabsContent value="info">
             <Card>
-              <CardHeader>
+              <CardHeader className="text-right">
                 <CardTitle>المعلومات الأساسية</CardTitle>
                 <CardDescription>
                   أدخل التفاصيل الرئيسية للدورة التدريبية الخاصة بك.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 text-right">
                  <div className="flex items-center gap-6">
                     <div className="w-48 h-32 flex-shrink-0 bg-muted rounded-lg flex items-center justify-center">
                         <ImageIcon className="w-12 h-12 text-muted-foreground" />
@@ -224,13 +224,13 @@ export function CourseBuilderForm({
           {/* TAB 2: AVAILABILITY */}
           <TabsContent value="availability">
             <Card>
-              <CardHeader>
+              <CardHeader className="text-right">
                 <CardTitle>الإتاحة وقواعد النشر</CardTitle>
                 <CardDescription>
                   تحكم فيمن يمكنه رؤية هذه الدورة وحالتها.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 text-right">
                 <FormField
                   control={form.control}
                   name="status"
@@ -281,7 +281,7 @@ export function CourseBuilderForm({
                         </div>
 
                          { (Array.isArray(assignmentType) || (typeof assignmentType === 'string' && assignmentType !== 'all')) && (
-                            <div className="pl-6 pt-2">
+                            <div className="pr-6 pt-2">
                                 <MultiSelect
                                     options={departmentOptions}
                                     onValueChange={(value) => field.onChange(value)}
@@ -304,13 +304,13 @@ export function CourseBuilderForm({
           {/* TAB 3: COMPLETION & AI */}
           <TabsContent value="completion">
              <Card>
-              <CardHeader>
+              <CardHeader className="text-right">
                 <CardTitle>الإكمال والميزات الذكية</CardTitle>
                 <CardDescription>
                   قم بتكوين ما يحدث بعد إكمال الدورة وميزات الذكاء الاصطناعي.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 text-right">
                  <FormField
                   control={form.control}
                   name="features.certificate"

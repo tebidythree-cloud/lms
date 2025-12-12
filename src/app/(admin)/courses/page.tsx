@@ -40,7 +40,7 @@ function CourseCardSkeleton() {
 
 function EmptyState() {
   return (
-    <div className="text-center p-8 border-2 border-dashed rounded-xl flex flex-col items-center gap-4">
+    <div dir="rtl" className="text-center p-8 border-2 border-dashed rounded-xl flex flex-col items-center gap-4">
         <FileText className="w-16 h-16 text-muted-foreground" />
         <h3 className="text-xl font-semibold">لم يتم إنشاء أي دورات بعد</h3>
         <p className="text-muted-foreground">ابدأ ببناء مكتبة المحتوى التعليمي الخاصة بك.</p>
@@ -59,7 +59,7 @@ function CourseCard({ course }: { course: Course }) {
   const statusText = course.status === 'published' ? 'منشورة' : 'مسودة';
 
   return (
-    <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
+    <Card dir="rtl" className="flex flex-col overflow-hidden transition-all hover:shadow-lg text-right">
       <CardHeader className="p-0 relative h-40">
         <Image
           alt={course.title}
@@ -68,7 +68,7 @@ function CourseCard({ course }: { course: Course }) {
           src={course.imageUrl || `https://picsum.photos/seed/${course.id}/400/200`}
           data-ai-hint={course.imageHint}
         />
-         <div className="absolute top-2 right-2">
+         <div className="absolute top-2 left-2">
            <Badge variant={statusVariant}>{statusText}</Badge>
         </div>
       </CardHeader>
@@ -99,9 +99,9 @@ export default function CoursesPage() {
   const { data: courses, loading } = useCollection<Course>(firestore ? collection(firestore, 'courses') : null);
   
   return (
-    <div className="space-y-6">
+    <div dir="rtl" className="space-y-6">
         <div className="flex items-center justify-between">
-            <div>
+            <div className="text-right">
                 <h2 className="text-3xl font-bold tracking-tight">إدارة الدورات</h2>
                 <p className="text-muted-foreground">
                 إنشاء وتعديل الدورات التدريبية المتاحة في المنصة.
@@ -109,7 +109,7 @@ export default function CoursesPage() {
             </div>
             <Button asChild size="sm" className="gap-1">
                 <Link href="/courses/new">
-                <PlusCircle className="h-4 w-4" />
+                <PlusCircle className="ml-2 h-4 w-4" />
                 إضافة دورة جديدة
                 </Link>
             </Button>

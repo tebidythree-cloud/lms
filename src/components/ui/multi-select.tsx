@@ -111,7 +111,8 @@ export const MultiSelect = React.forwardRef<
             aria-expanded={isPopoverOpen}
             className={cn(multiSelectVariants({ variant, className }))}
           >
-            <div className="flex w-full flex-wrap items-center gap-1.5">
+            <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 mr-auto" />
+            <div className="flex w-full flex-wrap items-center gap-1.5 justify-end">
             {selectedLabels.length > 0 ? (
                 selectedLabels.map((label, index) => {
                 const value = selectedValues[index];
@@ -125,8 +126,8 @@ export const MultiSelect = React.forwardRef<
                         handleClear(value);
                     }}
                     >
-                    {label}
                     <X className="h-3 w-3" />
+                    {label}
                     </Badge>
                 );
                 })
@@ -134,14 +135,13 @@ export const MultiSelect = React.forwardRef<
                 <span className="text-muted-foreground">{placeholder}</span>
             )}
             </div>
-             <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 ml-auto" />
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
-          <Command>
-            <CommandInput placeholder="Search..." />
+          <Command dir="rtl">
+            <CommandInput placeholder="بحث..." />
             <CommandList>
-              <CommandEmpty>No results found.</CommandEmpty>
+              <CommandEmpty>لم يتم العثور على نتائج.</CommandEmpty>
               <CommandGroup>
                 {loading && (
                   <div className='flex items-center justify-center p-2'>
@@ -152,19 +152,20 @@ export const MultiSelect = React.forwardRef<
                   <CommandItem
                     key={option.value}
                     onSelect={() => handleSelect(option.value)}
+                    className="flex justify-end"
                   >
+                    {option.label}
+                     {option.icon && (
+                      <option.icon className="ml-2 h-4 w-4 text-muted-foreground" />
+                    )}
                     <Check
                       className={cn(
-                        'mr-2 h-4 w-4',
+                        'ml-2 h-4 w-4',
                         selectedValues.includes(option.value)
                           ? 'opacity-100'
                           : 'opacity-0'
                       )}
                     />
-                    {option.icon && (
-                      <option.icon className="mr-2 h-4 w-4 text-muted-foreground" />
-                    )}
-                    {option.label}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -177,4 +178,3 @@ export const MultiSelect = React.forwardRef<
 );
 
 MultiSelect.displayName = 'MultiSelect';
-
