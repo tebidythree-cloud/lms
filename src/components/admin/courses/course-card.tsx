@@ -19,7 +19,7 @@ const statusVariant: { [key: string]: 'default' | 'secondary' | 'destructive' | 
 
 export function CourseCard({ course }: CourseCardProps) {
   return (
-    <Card className="rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col" dir="rtl">
+    <Card className="rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col bg-card" dir="rtl">
         <Link href={`/courses/${course.id}/edit`} className="block">
             <div className="relative aspect-video">
                 <Image

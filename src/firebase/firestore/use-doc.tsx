@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Dispatch, SetStateAction } from 'react';
 import { onSnapshot, DocumentReference, DocumentData } from 'firebase/firestore';
 import type { FirebaseError } from 'firebase/app';
 
@@ -37,7 +37,7 @@ export function useDoc<T>(
     );
 
     return () => unsubscribe();
-  }, [ref]);
+  }, [ref?.path]); // Use ref.path for a stable dependency
 
-  return { data, loading, error };
+  return { data, loading, error, setData: setData as Dispatch<SetStateAction<T | null>> };
 }

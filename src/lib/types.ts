@@ -19,10 +19,13 @@ export type Department = {
     trainingBudget: number;
 };
 
+export type CourseUnitType = 'video' | 'article' | 'in-person' | 'quiz';
+
 export type CourseUnit = {
   id: string;
   title: string;
-  type: 'video' | 'article' | 'in-person';
+  type: CourseUnitType;
+  isDraft: boolean;
   // Video-specific
   duration?: number; // in minutes
   url?: string;
@@ -31,8 +34,8 @@ export type CourseUnit = {
   // In-person specific
   location?: string;
   instructor?: string;
-  startTime?: Date;
-  endTime?: Date;
+  startTime?: any; // Allow serverTimestamp
+  endTime?: any; // Allow serverTimestamp
   capacity?: number;
 };
 
