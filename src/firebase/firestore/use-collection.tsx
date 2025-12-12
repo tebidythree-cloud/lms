@@ -1,18 +1,20 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
-import { onSnapshot, Query, DocumentData, collection, query, where, getDocs, Firestore } from 'firebase/firestore';
+import { useState, useEffect, Dispatch, SetStateAction } from 'react';
+import { onSnapshot, Query, DocumentData } from 'firebase/firestore';
 import type { FirebaseError } from 'firebase/app';
-import { useFirestore } from '@/firebase/provider';
 
-export interface UseCollectionOptions {
-  // Define any options here, e.g., filters
+export interface UseCollectionReturn<T> {
+  data: T[] | null;
+  loading: boolean;
+  error: FirebaseError | null;
+  setData: Dispatch<SetStateAction<T[] | null>>;
 }
 
 export function useCollection<T>(
-  q: Query | null,
-  options?: UseCollectionOptions
-) {
+  q: Query | null
+): UseCollectionReturn<T> {
   const [data, setData] = useState<T[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<FirebaseError | null>(null);
@@ -44,7 +46,7 @@ export function useCollection<T>(
     );
 
     return () => unsubscribe();
-  }, [JSON.stringify(q)]); // Basic dependency check
+  }, [q?.path, q?.where.toString()]); // More specific dependency check
 
-  return { data, loading, error };
+  return { data, loading, error, setData };
 }

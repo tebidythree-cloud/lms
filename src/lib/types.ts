@@ -1,5 +1,7 @@
 
 
+export type UserRole = 'admin' | 'learner';
+
 export type User = {
   id?: string; // Firestore ID is optional until it's created
   name: string;
@@ -7,7 +9,7 @@ export type User = {
   jobTitle: string;
   avatarUrl: string;
   departmentId: string;
-  role: 'admin' | 'learner';
+  role: UserRole;
   status: 'active' | 'inactive';
   points: number;
 };
@@ -62,5 +64,3 @@ export type TrainingTarget = {
   totalEmployees: number;
   trainedCount: number;
 };
-
-    

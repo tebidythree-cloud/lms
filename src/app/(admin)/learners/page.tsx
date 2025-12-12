@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { PlusCircle, Users, Building } from 'lucide-react';
+import { PlusCircle, Users, Building, UploadCloud } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -20,22 +20,33 @@ import {
 import { UsersTable } from '@/components/admin/users/user-table';
 import { AddUserDialog } from '@/components/admin/users/add-user-dialog';
 import { AddDepartmentDialog } from '@/components/admin/departments/add-department-dialog';
-import type { User, Department } from '@/lib/types';
+import type { User, Department, UserRole } from '@/lib/types';
 import { DepartmentCard } from '@/components/admin/departments/department-card';
 import { useFirestore, useCollection } from '@/firebase';
-import { collection, addDoc, doc, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, doc, updateDoc, writeBatch, where, query, getDocs } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
+import { ImportCsvDialog } from '@/components/admin/users/import-csv-dialog';
+
+type CsvUser = {
+  'Full Name': string;
+  Email: string;
+  Department: string;
+  Role: UserRole;
+  'Job Title': string;
+  'Employee ID': string;
+};
 
 export default function LearnersPage() {
   const firestore = useFirestore();
-  const { data: users, loading: usersLoading, error: usersError } = useCollection<User>(firestore ? collection(firestore, 'users') : null);
-  const { data: departments, loading: departmentsLoading, error: departmentsError } = useCollection<Department>(firestore ? collection(firestore, 'departments') : null);
+  const { data: users, loading: usersLoading, error: usersError, setData: setUsers } = useCollection<User>(firestore ? collection(firestore, 'users') : null);
+  const { data: departments, loading: departmentsLoading, error: departmentsError, setData: setDepartments } = useCollection<Department>(firestore ? collection(firestore, 'departments') : null);
   
   const [activeTab, setActiveTab] = React.useState('learners');
 
   // State for Add/Edit dialogs
   const [isAddUserOpen, setIsAddUserOpen] = React.useState(false);
   const [isAddDepartmentOpen, setIsAddDepartmentOpen] = React.useState(false);
+  const [isImportCsvOpen, setIsImportCsvOpen] = React.useState(false);
   const [editingUser, setEditingUser] = React.useState<User | null>(null);
   const [editingDepartment, setEditingDepartment] = React.useState<Department | null>(null);
 
@@ -49,7 +60,8 @@ export default function LearnersPage() {
             points: 0,
             status: 'active' as const,
         };
-        await addDoc(collection(firestore, 'users'), userWithDefaults);
+        const docRef = await addDoc(collection(firestore, 'users'), userWithDefaults);
+        setUsers(prev => prev ? [...prev, {id: docRef.id, ...userWithDefaults}] : [{id: docRef.id, ...userWithDefaults}]);
         toast({ title: 'نجاح', description: 'تمت إضافة المتعلم بنجاح.' });
     } catch (error) {
         console.error("Error adding user: ", error);
@@ -62,6 +74,7 @@ export default function LearnersPage() {
     try {
         const userRef = doc(firestore, 'users', updatedUser.id);
         await updateDoc(userRef, { ...updatedUser });
+        setUsers(prev => prev ? prev.map(u => u.id === updatedUser.id ? updatedUser : u) : []);
         toast({ title: 'نجاح', description: 'تم تحديث بيانات المتعلم بنجاح.' });
     } catch (error) {
         console.error("Error updating user: ", error);
@@ -77,7 +90,8 @@ export default function LearnersPage() {
           ...newDepartment,
           employeeCount: 0,
         };
-        await addDoc(collection(firestore, 'departments'), departmentWithDefaults);
+        const docRef = await addDoc(collection(firestore, 'departments'), departmentWithDefaults);
+        setDepartments(prev => prev ? [...prev, {id: docRef.id, ...departmentWithDefaults}] : [{id: docRef.id, ...departmentWithDefaults}]);
         toast({ title: 'نجاح', description: 'تمت إضافة القسم بنجاح.' });
     } catch (error) {
         console.error("Error adding department: ", error);
@@ -90,6 +104,7 @@ export default function LearnersPage() {
     try {
         const deptRef = doc(firestore, 'departments', updatedDepartment.id);
         await updateDoc(deptRef, { ...updatedDepartment });
+        setDepartments(prev => prev ? prev.map(d => d.id === updatedDepartment.id ? updatedDepartment : d) : []);
         toast({ title: 'نجاح', description: 'تم تحديث بيانات القسم بنجاح.' });
     } catch (error) {
         console.error("Error updating department: ", error);
@@ -97,6 +112,69 @@ export default function LearnersPage() {
     }
     setEditingDepartment(null);
   }
+
+  const handleBulkImport = async (importedUsers: CsvUser[]) => {
+    if (!firestore || !departments) return;
+
+    const batch = writeBatch(firestore);
+    const newUsers: User[] = [];
+    const newDepartments: Department[] = [];
+    let createdDeptsCount = 0;
+
+    // Create a mutable copy of existing departments to track newly created ones
+    let currentDepartments = [...departments];
+
+    for (const csvUser of importedUsers) {
+        let departmentId = currentDepartments.find(d => d.name === csvUser.Department)?.id;
+
+        // If department doesn't exist, create it
+        if (!departmentId) {
+            const newDeptData = { name: csvUser.Department, employeeCount: 0, trainingBudget: 0 };
+            const deptRef = doc(collection(firestore, 'departments'));
+            batch.set(deptRef, newDeptData);
+            departmentId = deptRef.id;
+            // Add to our temporary list to avoid creating duplicates in the same batch
+            const newDeptForState = { id: departmentId, ...newDeptData };
+            currentDepartments.push(newDeptForState);
+            newDepartments.push(newDeptForState);
+            createdDeptsCount++;
+        }
+
+        const userRef = doc(collection(firestore, 'users'));
+        const newUser: Omit<User, 'id'> = {
+            name: csvUser['Full Name'],
+            email: csvUser.Email,
+            jobTitle: csvUser['Job Title'],
+            departmentId: departmentId,
+            role: (csvUser.Role || 'learner') as UserRole,
+            status: 'active',
+            points: 0,
+            avatarUrl: `https://i.pravatar.cc/150?u=${csvUser.Email}`
+        };
+        batch.set(userRef, newUser);
+        newUsers.push({ id: userRef.id, ...newUser });
+    }
+
+    try {
+        await batch.commit();
+        setUsers(prev => prev ? [...prev, ...newUsers] : newUsers);
+        if (newDepartments.length > 0) {
+           setDepartments(prev => prev ? [...prev, ...newDepartments] : newDepartments);
+        }
+        toast({
+            title: 'نجاح الاستيراد',
+            description: `تم استيراد ${newUsers.length} متعلم بنجاح. ${createdDeptsCount > 0 ? `وتم إنشاء ${createdDeptsCount} قسم جديد.` : ''}`
+        });
+    } catch (error) {
+        console.error("Error during bulk import: ", error);
+        toast({
+            variant: 'destructive',
+            title: 'خطأ في الاستيراد',
+            description: 'حدث خطأ أثناء حفظ البيانات. لم يتم استيراد أي مستخدم.'
+        });
+    }
+  };
+
 
   const openEditUserDialog = (user: User) => {
     setEditingUser(user);
@@ -130,10 +208,16 @@ export default function LearnersPage() {
           <TabsTrigger value="learners">المتعلمون</TabsTrigger>
           <TabsTrigger value="departments">الأقسام</TabsTrigger>
         </TabsList>
-         <Button onClick={() => setIsAddUserOpen(true)} className={activeTab === 'learners' ? 'flex' : 'hidden'}>
-            <PlusCircle className="ml-2 h-4 w-4" />
-            إضافة متعلم جديد
-        </Button>
+         <div className={`gap-2 ${activeTab === 'learners' ? 'flex' : 'hidden'}`}>
+             <Button variant="outline" onClick={() => setIsImportCsvOpen(true)}>
+                <UploadCloud className="ml-2 h-4 w-4" />
+                استيراد CSV
+            </Button>
+            <Button onClick={() => setIsAddUserOpen(true)}>
+                <PlusCircle className="ml-2 h-4 w-4" />
+                إضافة متعلم
+            </Button>
+        </div>
       </div>
 
       <TabsContent value="learners" className="space-y-4">
@@ -158,9 +242,6 @@ export default function LearnersPage() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{departmentsLoading ? '...' : safeDepartments.length}</div>
-               <p className="text-xs text-muted-foreground">
-                إجمالي الميزانية: {safeDepartments.reduce((acc, d) => acc + d.trainingBudget, 0).toLocaleString()} SAR
-              </p>
             </CardContent>
           </Card>
         </div>
@@ -182,13 +263,15 @@ export default function LearnersPage() {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-             {departmentsLoading && <p>جاري تحميل الأقسام...</p>}
-            {safeDepartments.map((dept) => (
-                <DepartmentCard key={dept.id} department={dept} onEdit={openEditDepartmentDialog} />
-            ))}
+             {(departmentsLoading || usersLoading) && <p>جاري تحميل الأقسام...</p>}
+            {safeDepartments.map((dept) => {
+                const employeeCount = safeUsers.filter(u => u.departmentId === dept.id).length;
+                return <DepartmentCard key={dept.id} department={{...dept, employeeCount}} onEdit={openEditDepartmentDialog} />
+            })}
           </CardContent>
         </Card>
       </TabsContent>
+
        <AddUserDialog 
           key={editingUser ? editingUser.id : 'add'}
           open={isAddUserOpen} 
@@ -206,8 +289,12 @@ export default function LearnersPage() {
             onUpdateDepartment={handleUpdateDepartment}
             department={editingDepartment}
         />
+         <ImportCsvDialog
+            open={isImportCsvOpen}
+            onOpenChange={setIsImportCsvOpen}
+            onImport={handleBulkImport}
+            existingDepartments={safeDepartments.map(d => d.name)}
+        />
     </Tabs>
   );
 }
-
-    

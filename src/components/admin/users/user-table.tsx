@@ -40,12 +40,12 @@ type UsersTableProps = {
     loading?: boolean;
 };
 
-const statusStyles: { [key: string]: string } = {
+const statusStyles: { [key in User['status']]: string } = {
     active: 'bg-green-500',
     inactive: 'bg-gray-400',
 };
 
-const roleLabels: { [key: string]: string } = {
+const roleLabels: { [key in User['role']]: string } = {
     admin: 'مسؤول',
     learner: 'متعلم',
 };
@@ -94,7 +94,7 @@ function UsersTableSkeleton() {
             <TableHeader>
                 <TableRow>
                     <TableHead className="text-right">المستخدم</TableHead>
-                    <TableHead className="text-right">القسم</TableHead>
+                    <TableHead className="text-right">المسمى الوظيفي</TableHead>
                     <TableHead className="hidden md:table-cell text-right">الدور</TableHead>
                     <TableHead className="hidden md:table-cell text-center">الحالة</TableHead>
                     <TableHead>
@@ -114,7 +114,7 @@ function UsersTableSkeleton() {
                                 <Skeleton className="h-9 w-9 rounded-full" />
                             </div>
                         </TableCell>
-                        <TableCell><Skeleton className="h-6 w-[80px] rounded-full" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-[120px]" /></TableCell>
                         <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-[50px]" /></TableCell>
                         <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-[40px] mx-auto" /></TableCell>
                         <TableCell><Skeleton className="h-8 w-8" /></TableCell>
@@ -156,7 +156,7 @@ export function UsersTable({ users, departments, onEditUser, loading }: UsersTab
           <TableHeader>
             <TableRow>
               <TableHead className="text-right">المستخدم</TableHead>
-              <TableHead className="text-right">القسم</TableHead>
+              <TableHead className="text-right">معلومات الوظيفة</TableHead>
               <TableHead className="hidden md:table-cell text-right">الدور</TableHead>
               <TableHead className="hidden md:table-cell text-center">الحالة</TableHead>
               <TableHead>
@@ -182,7 +182,8 @@ export function UsersTable({ users, departments, onEditUser, loading }: UsersTab
                                 </div>
                             </SheetTrigger>
                         </TableCell>
-                        <TableCell className='text-right'>
+                         <TableCell className='text-right'>
+                            <div className="font-medium">{user.jobTitle}</div>
                             <Badge variant="outline">{getDepartmentName(user.departmentId)}</Badge>
                         </TableCell>
                         <TableCell className="hidden md:table-cell text-right">
@@ -190,8 +191,8 @@ export function UsersTable({ users, departments, onEditUser, loading }: UsersTab
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
                             <div className="flex items-center justify-center gap-2">
-                                <span>{user.status === 'active' ? 'نشط' : 'غير نشط'}</span>
                                 <div className={`h-2 w-2 rounded-full ${statusStyles[user.status]}`} />
+                                <span>{user.status === 'active' ? 'نشط' : 'غير نشط'}</span>
                             </div>
                         </TableCell>
                         <TableCell>
@@ -233,5 +234,3 @@ export function UsersTable({ users, departments, onEditUser, loading }: UsersTab
     </Card>
   );
 }
-
-    

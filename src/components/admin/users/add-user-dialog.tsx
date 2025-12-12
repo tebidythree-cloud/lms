@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { User, Department } from '@/lib/types';
+import type { User, Department, UserRole } from '@/lib/types';
 import React, { useEffect } from 'react';
 
 const formSchema = z.object({
@@ -48,7 +48,7 @@ type AddUserDialogProps = {
     user?: User | null;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
-    onAddUser?: (user: FormValues) => void;
+    onAddUser?: (user: Omit<User, 'id' | 'avatarUrl' | 'points' | 'status'>) => void;
     onUpdateUser?: (user: User) => void;
     departments: Department[];
 };
@@ -93,9 +93,10 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
     
       function onSubmit(values: FormValues) {
         if (isEditMode && user) {
-            onUpdateUser?.({ ...user, ...values });
+            onUpdateUser?.({ ...user, ...values, role: values.role as UserRole });
         } else {
-            onAddUser?.(values);
+            const userToSubmit = { ...values, role: values.role as UserRole};
+            onAddUser?.(userToSubmit);
         }
         onOpenChange?.(false);
       }
@@ -165,7 +166,7 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
                             </FormControl>
                             <SelectContent>
                             {departments.map((dept) => (
-                                <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                                <SelectItem key={dept.id} value={dept.id!}>{dept.name}</SelectItem>
                             ))}
                             </SelectContent>
                         </Select>
@@ -206,5 +207,3 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
     </Dialog>
   );
 }
-
-    
