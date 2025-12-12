@@ -30,7 +30,7 @@ function CreateCourseButton() {
         type: 'online',
         assignedTo: 'all',
         category: 'غير مصنف',
-        imageUrl: `https://picsum.photos/seed/${Math.random()}/600/400`,
+        imageUrl: `https://picsum.photos/seed/${Date.now()}/600/400`,
         imageHint: 'abstract background',
         features: {
           aiTutor: false,
