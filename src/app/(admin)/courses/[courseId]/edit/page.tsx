@@ -7,11 +7,13 @@ import { collection, doc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useState } from 'react';
 
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
   
   const courseRef = firestore ? doc(firestore, 'courses', params.courseId) : null;
   const { data: course, loading: courseLoading } = useDoc<Course>(courseRef);
@@ -22,6 +24,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
 
   const handleSaveCourse = async (courseData: Omit<Course, 'id' | 'enrolledUsers'>) => {
     if (!firestore || !course?.id) return;
+    setIsSaving(true);
     try {
       await updateDoc(doc(firestore, 'courses', course.id), courseData);
       toast({
@@ -35,6 +38,8 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         title: 'حدث خطأ',
         description: 'لم يتم تحديث الدورة. الرجاء المحاولة مرة أخرى.',
       });
+    } finally {
+        setIsSaving(false);
     }
   };
 
@@ -60,6 +65,8 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
       departments={departments || []}
       onSave={handleSaveCourse}
       departmentsLoading={departmentsLoading}
+      isSaving={isSaving}
+      setIsSaving={setIsSaving}
     />
   );
 }

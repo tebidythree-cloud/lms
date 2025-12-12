@@ -8,19 +8,26 @@ import { addDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import type { Course } from '@/lib/types';
+import { useState } from 'react';
 
 export default function NewCoursePage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
   const { data: departments, loading: departmentsLoading } = useCollection<Department>(
     firestore ? collection(firestore, 'departments') : null
   );
 
   const handleSaveCourse = async (courseData: Omit<Course, 'id' | 'enrolledUsers'>) => {
     if (!firestore) return;
+    setIsSaving(true);
     try {
-      const docRef = await addDoc(collection(firestore, 'courses'), courseData);
+      const courseWithDefaults = {
+        ...courseData,
+        enrolledUsers: 0,
+      };
+      const docRef = await addDoc(collection(firestore, 'courses'), courseWithDefaults);
       toast({
         title: 'تم حفظ الدورة بنجاح',
         description: `تم إنشاء دورة "${courseData.title}".`,
@@ -33,6 +40,8 @@ export default function NewCoursePage() {
         title: 'حدث خطأ',
         description: 'لم يتم حفظ الدورة. الرجاء المحاولة مرة أخرى.',
       });
+    } finally {
+        setIsSaving(false);
     }
   };
 
@@ -41,6 +50,8 @@ export default function NewCoursePage() {
       departments={departments || []}
       onSave={handleSaveCourse}
       departmentsLoading={departmentsLoading}
+      isSaving={isSaving}
+      setIsSaving={setIsSaving}
     />
   );
 }

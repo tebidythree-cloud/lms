@@ -91,6 +91,8 @@ type CourseBuilderFormProps = {
   departments: Department[];
   departmentsLoading: boolean;
   onSave: (data: Omit<Course, 'id' | 'enrolledUsers'>) => Promise<void>;
+  isSaving: boolean;
+  setIsSaving: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 export function CourseBuilderForm({
@@ -98,8 +100,9 @@ export function CourseBuilderForm({
   departments,
   departmentsLoading,
   onSave,
+  isSaving,
+  setIsSaving,
 }: CourseBuilderFormProps) {
-  const [isSaving, setIsSaving] = React.useState(false);
   
   const defaultValues: CourseFormValues = {
     title: initialData?.title || '',
@@ -144,14 +147,7 @@ export function CourseBuilderForm({
   };
 
   const handleSubmit = async (values: CourseFormValues) => {
-    setIsSaving(true);
-    try {
-      // This is to satisfy the type. enrolledUsers is not part of the form.
-      const courseData = { ...values, enrolledUsers: initialData?.enrolledUsers || 0 };
-      await onSave(courseData);
-    } finally {
-      setIsSaving(false);
-    }
+    await onSave(values);
   };
   
   const departmentOptions = departments.map(d => ({ value: d.id!, label: d.name }));
