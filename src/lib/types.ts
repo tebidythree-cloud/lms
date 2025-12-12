@@ -21,6 +21,30 @@ export type Department = {
     trainingBudget: number;
 };
 
+export type CourseUnit = {
+  id: string;
+  title: string;
+  type: 'video' | 'article' | 'in-person';
+  // Video-specific
+  duration?: number; // in minutes
+  url?: string;
+  // Article-specific
+  content?: string;
+  // In-person specific
+  location?: string;
+  instructor?: string;
+  startTime?: Date;
+  endTime?: Date;
+  capacity?: number;
+};
+
+export type CourseSection = {
+  id: string;
+  title: string;
+  units: CourseUnit[];
+};
+
+
 export type Course = {
   id?: string;
   title: string;
@@ -36,6 +60,7 @@ export type Course = {
     certificate: string; // e.g., 'standard', 'gold', 'none'
   };
   enrolledUsers?: number;
+  curriculum?: CourseSection[];
 };
 
 export type LearningPath = {

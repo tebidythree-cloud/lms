@@ -39,10 +39,32 @@ import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Loader2, Save, Image as ImageIcon } from 'lucide-react';
-import type { Course, Department } from '@/lib/types';
+import type { Course, Department, CourseSection } from '@/lib/types';
 import { MultiSelect } from '@/components/ui/multi-select';
 import React from 'react';
 import Image from 'next/image';
+import { CurriculumBuilder } from './curriculum-builder';
+
+const courseUnitSchema = z.object({
+    id: z.string(),
+    title: z.string(),
+    type: z.enum(['video', 'article', 'in-person']),
+    duration: z.number().optional(),
+    url: z.string().optional(),
+    content: z.string().optional(),
+    location: z.string().optional(),
+    instructor: z.string().optional(),
+    startTime: z.date().optional(),
+    endTime: z.date().optional(),
+    capacity: z.number().optional(),
+});
+
+const courseSectionSchema = z.object({
+    id: z.string(),
+    title: z.string(),
+    units: z.array(courseUnitSchema),
+});
+
 
 const formSchema = z.object({
   title: z.string().min(3, 'العنوان مطلوب ويجب أن يكون 3 أحرف على الأقل.'),
@@ -59,6 +81,7 @@ const formSchema = z.object({
   }),
   imageUrl: z.string().optional(),
   imageHint: z.string().optional(),
+  curriculum: z.array(courseSectionSchema).optional(),
 });
 
 type CourseFormValues = z.infer<typeof formSchema>;
@@ -91,6 +114,7 @@ export function CourseBuilderForm({
     },
     imageUrl: initialData?.imageUrl || '',
     imageHint: initialData?.imageHint || '',
+    curriculum: initialData?.curriculum || [],
   };
 
   const form = useForm<CourseFormValues>({
@@ -146,10 +170,11 @@ export function CourseBuilderForm({
         </div>
 
         <Tabs defaultValue="info" className="w-full">
-          <TabsList dir="rtl" className="grid w-full grid-cols-3">
+          <TabsList dir="rtl" className="grid w-full grid-cols-4">
             <TabsTrigger value="info">1. المعلومات الأساسية</TabsTrigger>
-            <TabsTrigger value="availability">2. الإتاحة والنشر</TabsTrigger>
-            <TabsTrigger value="completion">3. الإكمال والذكاء الاصطناعي</TabsTrigger>
+            <TabsTrigger value="curriculum">2. المنهج الدراسي</TabsTrigger>
+            <TabsTrigger value="availability">3. الإتاحة والنشر</TabsTrigger>
+            <TabsTrigger value="completion">4. الإكمال والذكاء الاصطناعي</TabsTrigger>
           </TabsList>
 
           {/* TAB 1: BASIC INFO */}
@@ -241,8 +266,13 @@ export function CourseBuilderForm({
               </CardContent>
             </Card>
           </TabsContent>
+          
+          {/* TAB 2: CURRICULUM */}
+          <TabsContent value="curriculum">
+            <CurriculumBuilder control={form.control} />
+          </TabsContent>
 
-          {/* TAB 2: AVAILABILITY */}
+          {/* TAB 3: AVAILABILITY */}
           <TabsContent value="availability">
             <Card>
               <CardHeader className="text-right">
@@ -324,7 +354,7 @@ export function CourseBuilderForm({
             </Card>
           </TabsContent>
           
-          {/* TAB 3: COMPLETION & AI */}
+          {/* TAB 4: COMPLETION & AI */}
           <TabsContent value="completion">
              <Card>
               <CardHeader className="text-right">

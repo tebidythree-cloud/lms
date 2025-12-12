@@ -52,9 +52,46 @@
             "certificate": { "type": "string" }
           }
         },
-        "enrolledUsers": { "type": "number", "default": 0 }
+        "enrolledUsers": { "type": "number", "default": 0 },
+        "curriculum": {
+          "type": "array",
+          "items": { "$ref": "#/entities/CourseSection" }
+        }
       },
       "required": ["title", "description", "type", "status"]
+    },
+    "CourseSection": {
+      "title": "Course Section",
+      "description": "A section or module within a course.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "units": {
+          "type": "array",
+          "items": { "$ref": "#/entities/CourseUnit" }
+        }
+      },
+      "required": ["id", "title", "units"]
+    },
+    "CourseUnit": {
+      "title": "Course Unit",
+      "description": "A single lesson or activity within a course section.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["video", "article", "in-person"] },
+        "duration": { "type": "number", "description": "Duration in minutes for video." },
+        "url": { "type": "string", "format": "uri", "description": "URL for video content." },
+        "content": { "type": "string", "description": "Rich text content for articles." },
+        "location": { "type": "string", "description": "Location for in-person sessions." },
+        "instructor": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "capacity": { "type": "number" }
+      },
+      "required": ["id", "title", "type"]
     }
   },
   "auth": {
