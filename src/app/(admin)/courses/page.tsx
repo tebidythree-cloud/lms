@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { PlusCircle, Users, FileText } from 'lucide-react';
+import { PlusCircle, Users, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -14,9 +14,11 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useCollection, useFirestore } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, addDoc } from 'firebase/firestore';
 import type { Course } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 function CourseCardSkeleton() {
   return (
@@ -38,17 +40,15 @@ function CourseCardSkeleton() {
 }
 
 
-function EmptyState() {
+function EmptyState({ onCreateFirst }: { onCreateFirst: () => void }) {
   return (
     <div dir="rtl" className="text-center p-8 border-2 border-dashed rounded-xl flex flex-col items-center gap-4">
         <FileText className="w-16 h-16 text-muted-foreground" />
         <h3 className="text-xl font-semibold">لم يتم إنشاء أي دورات بعد</h3>
         <p className="text-muted-foreground">ابدأ ببناء مكتبة المحتوى التعليمي الخاصة بك.</p>
-        <Button asChild>
-            <Link href="/courses/new">
-                <PlusCircle className="ml-2 h-4 w-4" />
-                أنشئ دورتك الأولى
-            </Link>
+        <Button onClick={onCreateFirst}>
+            <PlusCircle className="ml-2 h-4 w-4" />
+            أنشئ دورتك الأولى
         </Button>
     </div>
   )
@@ -96,7 +96,40 @@ function CourseCard({ course }: { course: Course }) {
 
 export default function CoursesPage() {
   const firestore = useFirestore();
+  const router = useRouter();
   const { data: courses, loading } = useCollection<Course>(firestore ? collection(firestore, 'courses') : null);
+  const [isCreating, setIsCreating] = useState(false);
+
+  const handleCreateCourse = async () => {
+    if (!firestore) return;
+    setIsCreating(true);
+    try {
+      const newCourseData: Omit<Course, 'id'> = {
+        title: 'دورة جديدة بدون عنوان',
+        description: 'ابدأ في إضافة وصف لدورتك.',
+        category: 'عام',
+        type: 'online',
+        status: 'draft',
+        assignedTo: 'all',
+        imageUrl: '',
+        imageHint: '',
+        features: {
+          aiTutor: false,
+          certificate: 'none',
+        },
+        enrolledUsers: 0,
+        curriculum: [],
+      };
+      const docRef = await addDoc(
+        collection(firestore, 'courses'),
+        newCourseData
+      );
+      router.push(`/courses/${docRef.id}/edit`);
+    } catch (error) {
+      console.error('Error creating new draft course:', error);
+      setIsCreating(false);
+    }
+  };
   
   return (
     <div dir="rtl" className="space-y-6">
@@ -107,11 +140,13 @@ export default function CoursesPage() {
                 إنشاء وتعديل الدورات التدريبية المتاحة في المنصة.
                 </p>
             </div>
-            <Button asChild size="sm" className="gap-1">
-                <Link href="/courses/new">
-                <PlusCircle className="ml-2 h-4 w-4" />
+            <Button onClick={handleCreateCourse} disabled={isCreating} size="sm" className="gap-1">
+                {isCreating ? (
+                    <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <PlusCircle className="ml-2 h-4 w-4" />
+                )}
                 إضافة دورة جديدة
-                </Link>
             </Button>
         </div>
         
@@ -130,7 +165,7 @@ export default function CoursesPage() {
         )}
 
         {!loading && (!courses || courses.length === 0) && (
-            <EmptyState />
+            <EmptyState onCreateFirst={handleCreateCourse}/>
         )}
     </div>
   );
