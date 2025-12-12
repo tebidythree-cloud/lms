@@ -68,11 +68,7 @@ function UnitEditor({ unit, onUnitChange }: { unit: CourseUnit, onUnitChange: (u
     const debouncedOnUnitChange = useDebouncedCallback(onUnitChange, 300);
 
     const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        debouncedOnUnitChange({ ...unit, title: e.target.value });
-    };
-
-    const handleBlocksChange = (updatedBlocks: ContentBlock[]) => {
-        debouncedOnUnit-change({ ...unit, blocks: updatedBlocks });
+        onUnitChange({ ...unit, title: e.target.value });
     };
 
     const handleBlockChange = (blockId: string, updatedBlock: ContentBlock) => {
@@ -80,7 +76,7 @@ function UnitEditor({ unit, onUnitChange }: { unit: CourseUnit, onUnitChange: (u
         onUnitChange({ ...unit, blocks: newBlocks });
     };
     
-    const addBlock = (index: number, type: ContentBlock['type']) => {
+    const addBlock = React.useCallback((index: number, type: ContentBlock['type']) => {
         let newBlock: ContentBlock;
         const id = generateId('block');
         switch (type) {
@@ -101,11 +97,17 @@ function UnitEditor({ unit, onUnitChange }: { unit: CourseUnit, onUnitChange: (u
                 newBlock = { id, type: 'text', content: '' };
                 break;
         }
+        
+        onUnitChange({
+            ...unit,
+            blocks: [
+                ...unit.blocks.slice(0, index + 1),
+                newBlock,
+                ...unit.blocks.slice(index + 1)
+            ]
+        });
 
-        const newBlocks = [...unit.blocks];
-        newBlocks.splice(index + 1, 0, newBlock);
-        onUnitChange({ ...unit, blocks: newBlocks });
-    };
+    }, [unit, onUnitChange]);
 
     const deleteBlock = (blockId: string) => {
         // Prevent deleting the last block
