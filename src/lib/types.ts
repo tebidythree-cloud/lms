@@ -21,10 +21,15 @@ export type Department = {
 
 export type CourseUnitType = 'video' | 'article' | 'in-person' | 'quiz';
 
+export type QuizOption = { 
+  id: string; 
+  text: string;
+};
+
 export type QuizQuestion = {
   id: string;
   text: string;
-  options: { id: string; text: string }[];
+  options: QuizOption[];
   correctOptionId: string;
 };
 
