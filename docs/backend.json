@@ -97,7 +97,8 @@
         { "$ref": "#/entities/HeadingBlock" },
         { "$ref": "#/entities/VideoBlock" },
         { "$ref": "#/entities/ImageBlock" },
-        { "$ref": "#/entities/QuizBlock" }
+        { "$ref": "#/entities/QuizBlock" },
+        { "$ref": "#/entities/FileBlock" }
       ]
     },
     "TextBlock": {
@@ -141,6 +142,19 @@
         "caption": { "type": "string" }
       },
       "required": ["id", "type", "url"]
+    },
+    "FileBlock": {
+        "title": "File Block",
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" },
+            "type": { "type": "string", "const": "file" },
+            "url": { "type": "string", "format": "uri" },
+            "fileName": { "type": "string" },
+            "fileSize": { "type": "number" },
+            "fileType": { "type": "string" }
+        },
+        "required": ["id", "type", "url", "fileName", "fileSize", "fileType"]
     },
     "QuizBlock": {
       "title": "Quiz Block",

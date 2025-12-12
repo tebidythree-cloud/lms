@@ -1,10 +1,10 @@
 'use client';
 
-import type { ContentBlock, HeadingBlock, ImageBlock, QuizBlock, TextBlock, VideoBlock } from '@/lib/types';
+import type { ContentBlock, HeadingBlock, ImageBlock, QuizBlock, TextBlock, VideoBlock, FileBlock } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Trash2, UploadCloud } from 'lucide-react';
+import { Trash2, UploadCloud, File as FileIcon } from 'lucide-react';
 import { QuizQuestionEditor } from './quiz-question-editor';
 import { PlusCircle } from 'lucide-react';
 import Image from 'next/image';
@@ -101,7 +101,7 @@ const ImageBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<ImageB
                     <Image src={block.url} alt={block.caption || 'Course image'} layout="fill" objectFit="cover" />
                 </div>
             ) : (
-                <div className="aspect-video bg-muted rounded-lg flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/80">
+                <div className="aspect-video bg-muted rounded-lg flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/80 relative">
                     <UploadCloud className="h-8 w-8 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">انقر للرفع أو اسحب وأفلت صورة</p>
                     {/* Hidden file input */}
@@ -119,6 +119,52 @@ const ImageBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<ImageB
                 placeholder="أضف تعليقًا توضيحيًا (اختياري)..."
                 className="w-full border-none focus-visible:ring-0 p-0 text-center text-sm text-muted-foreground bg-transparent"
             />
+            {commonDeleteButton(onDelete)}
+        </div>
+    );
+};
+
+const FileBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<FileBlock>) => {
+    const formatBytes = (bytes: number, decimals = 2) => {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    }
+
+    return (
+        <div className="relative group space-y-2">
+            {block.url ? (
+                <div className="flex items-center gap-3 p-3 rounded-lg border bg-muted">
+                    <FileIcon className="h-8 w-8 text-muted-foreground" />
+                    <div className="flex-1">
+                        <p className="font-semibold truncate">{block.fileName}</p>
+                        <p className="text-xs text-muted-foreground">{formatBytes(block.fileSize)}</p>
+                    </div>
+                     <Button variant="outline" size="sm" asChild>
+                        <a href={block.url} target="_blank" rel="noopener noreferrer">تنزيل</a>
+                    </Button>
+                </div>
+            ) : (
+                <div className="bg-muted rounded-lg flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/80 p-6 border-2 border-dashed relative">
+                    <UploadCloud className="h-8 w-8 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">انقر لرفع أو اسحب وأفلت ملفًا</p>
+                    <input type="file" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if(file) {
+                             onChange({ 
+                                 ...block, 
+                                 url: URL.createObjectURL(file),
+                                 fileName: file.name,
+                                 fileSize: file.size,
+                                 fileType: file.type
+                            })
+                        }
+                    }}/>
+                </div>
+            )}
             {commonDeleteButton(onDelete)}
         </div>
     );
@@ -191,6 +237,8 @@ export function ContentBlockEditor({ block, onChange, onDelete }: BlockEditorPro
             return <VideoBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
         case 'image':
             return <ImageBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
+        case 'file':
+            return <FileBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
         case 'quiz':
             return <QuizBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
         default:

@@ -91,6 +91,9 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
             case 'quiz':
                  newBlock = { id, type: 'quiz', questions: [] };
                  break;
+            case 'file':
+                newBlock = { id, type: 'file', url: '', fileName: '', fileSize: 0, fileType: '' };
+                break;
             case 'text':
             default:
                 newBlock = { id, type: 'text', content: '' };

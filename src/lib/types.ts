@@ -21,7 +21,7 @@ export type Department = {
 
 // --- Block-based Content Types ---
 
-export type BlockType = 'heading' | 'text' | 'video' | 'image' | 'quiz';
+export type BlockType = 'heading' | 'text' | 'video' | 'image' | 'quiz' | 'file';
 
 export interface BaseBlock {
   id: string;
@@ -50,6 +50,14 @@ export interface ImageBlock extends BaseBlock {
     caption: string;
 }
 
+export interface FileBlock extends BaseBlock {
+    type: 'file';
+    url: string;
+    fileName: string;
+    fileSize: number; // in bytes
+    fileType: string;
+}
+
 export type QuizOption = { 
   id: string; 
   text: string;
@@ -67,7 +75,7 @@ export interface QuizBlock extends BaseBlock {
     questions: QuizQuestion[];
 }
 
-export type ContentBlock = TextBlock | HeadingBlock | VideoBlock | ImageBlock | QuizBlock;
+export type ContentBlock = TextBlock | HeadingBlock | VideoBlock | ImageBlock | QuizBlock | FileBlock;
 
 
 export type CourseUnit = {
