@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -37,7 +38,7 @@ const courseUnitSchema = z.object({
     .transform((arg) => (arg ? new Date(arg) : undefined)),
   endTime: z
     .date()
-or(z.string())
+    .or(z.string())
     .optional()
     .transform((arg) => (arg ? new Date(arg) : undefined)),
   capacity: z.number().optional(),
