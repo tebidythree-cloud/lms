@@ -5,7 +5,7 @@
 import React, { use, useMemo, useState, useEffect } from 'react';
 import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
-import type { Course, CourseSection } from '@/lib/types';
+import type { Course, CourseSection, CourseUnit } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Eye, Settings, PlusCircle, BookText, GripVertical } from 'lucide-react';
@@ -90,6 +90,34 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
     }
   }
 
+  const handleAddUnit = async (sectionId: string) => {
+    if (!course || !courseRef) return;
+
+    const newUnit: CourseUnit = {
+        id: `unit_${Date.now()}`,
+        title: 'وحدة بدون عنوان',
+        type: 'article',
+    };
+
+    const updatedCurriculum = course.curriculum.map(section => {
+        if (section.id === sectionId) {
+            return {
+                ...section,
+                units: [...section.units, newUnit]
+            };
+        }
+        return section;
+    });
+
+    try {
+        await updateDoc(courseRef, {
+            curriculum: updatedCurriculum
+        });
+    } catch (error) {
+        console.error('Error adding unit:', error);
+    }
+  };
+
   if (courseLoading) {
     return <StudioLoadingSkeleton />;
   }
@@ -153,12 +181,12 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
                                 </div>
                                 <div className='pr-6 mt-2 space-y-2'>
                                     {section.units.map(unit => (
-                                        <div key={unit.id} className='flex items-center gap-2 group p-2 rounded-md hover:bg-muted cursor-pointer'>
+                                        <div key={unit.id} className='flex items-center gap-2 group p-2 rounded-md hover:bg-muted cursor-pointer' onClick={() => setSelectedUnit(unit.id)}>
                                             <BookText className='h-4 w-4 text-muted-foreground' />
                                             <span className='flex-1'>{unit.title}</span>
                                         </div>
                                     ))}
-                                     <Button variant="ghost" size="sm" className="w-full justify-start pr-0">
+                                     <Button variant="ghost" size="sm" className="w-full justify-start pr-0" onClick={() => handleAddUnit(section.id)}>
                                         <PlusCircle className="ml-2 h-4 w-4" />
                                         إضافة وحدة
                                     </Button>
