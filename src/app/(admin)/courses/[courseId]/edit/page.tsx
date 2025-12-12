@@ -7,12 +7,12 @@ import { useFirestore, useDoc } from '@/firebase';
 import type { Course, CourseUnit } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Eye, Settings, ArrowRight, Video, FileText, MapPin } from 'lucide-react';
+import { Loader2, Eye, Settings, ArrowRight } from 'lucide-react';
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CurriculumBuilder } from '@/components/admin/courses/curriculum-builder';
 import { AiCurriculumGenerator } from '@/components/admin/courses/ai-curriculum-generator';
+import { UnitEditor } from '@/components/admin/courses/unit-editor';
 
 function StudioLoadingSkeleton() {
     return (
@@ -36,58 +36,6 @@ function StudioLoadingSkeleton() {
     );
 }
 
-function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnitChange: (field: keyof CourseUnit, value: any) => void, isSaving: boolean }) {
-    
-    const handleInputBlur = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
-        onUnitChange(name as keyof CourseUnit, value);
-    };
-
-    const UnitIcon = {
-        video: Video,
-        article: FileText,
-        'in-person': MapPin,
-        quiz: FileText, // Placeholder
-    }[unit.type];
-
-    return (
-        <div className="p-8 h-full overflow-y-auto">
-            <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-primary/10 rounded-md">
-                    <UnitIcon className="h-6 w-6 text-primary" />
-                </div>
-                <h2 className="text-2xl font-bold">تحرير الوحدة</h2>
-                {isSaving && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
-            </div>
-            
-            <div className="space-y-6 max-w-2xl">
-                <div className="space-y-2">
-                    <label className="text-sm font-medium">عنوان الوحدة</label>
-                    <Input key={unit.id} name="title" defaultValue={unit.title} onBlur={handleInputBlur} className="text-lg"/>
-                </div>
-
-                {unit.type === 'article' && (
-                     <div className="space-y-2">
-                        <label className="text-sm font-medium">المحتوى</label>
-                        <Textarea key={unit.id} name="content" defaultValue={unit.content || ''} onBlur={handleInputBlur} rows={15} />
-                    </div>
-                )}
-                {unit.type === 'video' && (
-                     <div className="space-y-2">
-                        <label className="text-sm font-medium">رابط الفيديو</label>
-                        <Input key={unit.id} name="url" defaultValue={unit.url || ''} onBlur={handleInputBlur} placeholder="https://youtube.com/..." />
-                    </div>
-                )}
-                 {unit.type === 'in-person' && (
-                     <div className="space-y-2">
-                        <label className="text-sm font-medium">الموقع</label>
-                        <Input key={unit.id} name="location" defaultValue={unit.location || ''} onBlur={handleInputBlur} placeholder="قاعة الاجتماعات الرئيسية" />
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-}
 
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
   const { courseId } = use(params);
@@ -206,6 +154,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
                     <AiCurriculumGenerator course={course} courseRef={courseRef} />
                 ) : selectedUnit ? (
                     <UnitEditor 
+                        key={selectedUnit.id}
                         unit={selectedUnit} 
                         onUnitChange={handleUnitChange}
                         isSaving={isSaving}

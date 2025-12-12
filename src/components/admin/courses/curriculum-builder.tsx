@@ -36,11 +36,11 @@ interface CurriculumBuilderProps {
   selectedUnitId?: string | null;
 }
 
-const unitIcons: { [key in CourseUnitType]: React.ElementType } = {
-  video: Video,
-  article: FileText,
-  'in-person': MapPin,
-  quiz: HelpCircle,
+const unitDisplay: { [key in CourseUnitType]: { icon: React.ElementType, color: string, bgColor: string } } = {
+  video: { icon: Video, color: 'text-red-600', bgColor: 'bg-red-100' },
+  article: { icon: FileText, color: 'text-blue-600', bgColor: 'bg-blue-100' },
+  'in-person': { icon: MapPin, color: 'text-green-600', bgColor: 'bg-green-100' },
+  quiz: { icon: HelpCircle, color: 'text-yellow-600', bgColor: 'bg-yellow-100' },
 };
 
 export function CurriculumBuilder({
@@ -194,7 +194,8 @@ export function CurriculumBuilder({
             <AccordionContent className="pb-4 pr-10 pl-4 border-r mr-6 border-dashed">
               <div className="space-y-2">
                 {section.units.map((unit) => {
-                  const Icon = unitIcons[unit.type];
+                  const display = unitDisplay[unit.type];
+                  const isUntitled = !unit.title || unit.title === "وحدة بدون عنوان";
                   return (
                     <div
                       key={unit.id}
@@ -202,8 +203,10 @@ export function CurriculumBuilder({
                       onClick={() => onSelectUnit(unit)}
                     >
                       <GripVertical className="h-5 w-5 text-muted-foreground/30 cursor-grab" />
-                      <Icon className={`h-5 w-5 shrink-0 ${!unit.title || unit.title === "وحدة بدون عنوان" ? 'text-muted-foreground' : 'text-primary'}`} />
-                      <span className={`flex-1 ${!unit.title || unit.title === "وحدة بدون عنوان" ? 'text-muted-foreground' : ''}`}>{unit.title}</span>
+                      <div className={`flex items-center justify-center h-7 w-7 rounded-full ${display.bgColor} ${isUntitled ? 'opacity-60' : ''}`}>
+                          <display.icon className={`h-4 w-4 ${display.color}`} />
+                      </div>
+                      <span className={`flex-1 ${isUntitled ? 'text-muted-foreground' : ''}`}>{unit.title}</span>
                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); deleteUnit(unit.id)}}>
                           <Trash2 className="h-4 w-4" />
                       </Button>
