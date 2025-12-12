@@ -8,7 +8,7 @@ import { useFirestore, useDoc } from '@/firebase';
 import type { Course, CourseUnit } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Eye, Settings, ArrowLeft } from 'lucide-react';
+import { Loader2, Eye, Settings, ArrowRight } from 'lucide-react';
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CurriculumBuilder } from '@/components/admin/courses/curriculum-builder';
@@ -151,18 +151,7 @@ export default function EditCoursePage() {
         {/* Main Two-Column Layout */}
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_350px] overflow-hidden">
             
-            {/* Curriculum Sidebar (Right) */}
-            <aside className="border-l bg-background p-6 overflow-y-auto">
-                 <CurriculumBuilder
-                    course={course}
-                    courseRef={courseRef}
-                    setCourse={setCourse}
-                    onSelectUnit={setSelectedUnit}
-                    selectedUnitId={selectedUnit?.id}
-                />
-            </aside>
-            
-            {/* Main Canvas (Left) */}
+             {/* Main Canvas (Left) */}
             <main className="flex-1 overflow-y-auto bg-white">
                 {!hasCurriculum ? (
                     <AiCurriculumGenerator course={course} courseRef={courseRef} />
@@ -176,15 +165,27 @@ export default function EditCoursePage() {
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full text-center p-8">
                         <div className="p-4 bg-muted rounded-full mb-4">
-                            <ArrowLeft className="h-8 w-8 text-muted-foreground" />
+                            <ArrowRight className="h-8 w-8 text-muted-foreground" />
                         </div>
                         <h3 className="text-xl font-semibold">ابدأ التحرير</h3>
                         <p className="text-muted-foreground max-w-xs">
-                            حدد وحدة من المنهج الدراسي على اليسار لبدء إضافة المحتوى أو تحريره.
+                            حدد وحدة من المنهج الدراسي على اليمين لبدء إضافة المحتوى أو تحريره.
                         </p>
                     </div>
                 )}
             </main>
+
+            {/* Curriculum Sidebar (Right) */}
+            <aside className="border-r bg-background p-6 overflow-y-auto">
+                 <CurriculumBuilder
+                    course={course}
+                    courseRef={courseRef}
+                    setCourse={setCourse}
+                    onSelectUnit={setSelectedUnit}
+                    selectedUnitId={selectedUnit?.id}
+                />
+            </aside>
+            
         </div>
         
         {/* Settings Sheet (remains a sheet) */}
