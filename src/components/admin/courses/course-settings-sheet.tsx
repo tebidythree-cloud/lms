@@ -58,28 +58,11 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
   );
 
   const {
-    control,
-    reset,
+    control
   } = useForm<CourseSettingsFormValues>({
-    resolver: zodResolver(courseSettingsSchema),
-    defaultValues: course
+    resolver: zodResolver(courseSettingsSchema)
   });
   
-  useEffect(() => {
-    if (course && open) {
-        reset({
-            description: course.description || '',
-            imageUrl: course.imageUrl || '',
-            imageHint: course.imageHint || '',
-            type: course.type || 'online',
-            assignedTo: course.assignedTo || 'all',
-            features: {
-              aiTutor: course.features?.aiTutor || false,
-            },
-        });
-    }
-  }, [course, open, reset]);
-
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -136,6 +119,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                    <Controller
                     name="description"
                     control={control}
+                    defaultValue={course.description || ''}
                     render={({ field }) => (
                          <Textarea
                             id="description"
@@ -156,6 +140,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                   <Controller
                     name="type"
                     control={control}
+                    defaultValue={course.type || 'online'}
                     render={({ field }) => (
                       <RadioGroup
                         onValueChange={(value) => {
@@ -189,6 +174,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                    <Controller
                       name="assignedTo"
                       control={control}
+                      defaultValue={course.assignedTo || 'all'}
                       render={({ field }) => (
                         <MultiSelect
                           options={departmentOptions}
@@ -218,6 +204,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                   <Controller
                     name="features.aiTutor"
                     control={control}
+                    defaultValue={course.features?.aiTutor || false}
                     render={({ field }) => (
                       <Switch
                         id="ai-tutor"
