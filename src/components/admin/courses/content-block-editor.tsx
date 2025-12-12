@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { ContentBlock, HeadingBlock, ImageBlock, QuizBlock, TextBlock, VideoBlock } from '@/lib/types';
@@ -8,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Trash2, UploadCloud } from 'lucide-react';
 import { QuizQuestionEditor } from './quiz-question-editor';
 import { PlusCircle } from 'lucide-react';
+import Image from 'next/image';
 
 type BlockEditorProps<T extends ContentBlock> = {
     block: T;
@@ -51,7 +51,6 @@ const HeadingBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<Head
                     ${block.level === 2 && 'text-xl'} 
                     ${block.level === 3 && 'text-lg'}`}
             />
-            {/* Simple level changer for now */}
             <div className="flex gap-1 opacity-0 group-hover:opacity-100">
                 {[1, 2, 3].map(level => (
                     <Button key={level} size="sm" variant={block.level === level ? 'secondary' : 'ghost'} onClick={() => handleLevelChange(level as 1 | 2 | 3)}>
@@ -65,18 +64,26 @@ const HeadingBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<Head
 };
 
 const VideoBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<VideoBlock>) => {
+    // Simple regex to extract YouTube video ID
+    const getYouTubeId = (url: string) => {
+        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+        const match = url.match(regExp);
+        return (match && match[7].length == 11) ? match[7] : null;
+    }
+    const videoId = block.url ? getYouTubeId(block.url) : null;
+
     return (
         <div className="relative group">
-            {block.url ? (
+            {videoId ? (
                  <div className="aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center">
-                    <iframe src={`https://www.youtube.com/embed/${new URL(block.url).searchParams.get('v')}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen className="w-full h-full"></iframe>
+                    <iframe src={`https://www.youtube.com/embed/${videoId}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen className="w-full h-full"></iframe>
                 </div>
             ): (
-                 <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
+                 <div className="aspect-video bg-muted rounded-lg flex items-center justify-center p-4">
                     <Input
                         value={block.url}
                         onChange={(e) => onChange({ ...block, url: e.target.value })}
-                        placeholder="الصق رابط الفيديو هنا (YouTube, Vimeo)..."
+                        placeholder="الصق رابط فيديو من يوتيوب هنا..."
                         className="max-w-md text-center"
                     />
                 </div>
@@ -89,10 +96,23 @@ const VideoBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<VideoB
 const ImageBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<ImageBlock>) => {
     return (
         <div className="relative group space-y-2">
-            <div className="aspect-video bg-muted rounded-lg flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/80">
-                <UploadCloud className="h-8 w-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">انقر للرفع أو اسحب وأفلت صورة</p>
-            </div>
+            {block.url ? (
+                <div className="relative aspect-video bg-muted rounded-lg overflow-hidden">
+                    <Image src={block.url} alt={block.caption || 'Course image'} layout="fill" objectFit="cover" />
+                </div>
+            ) : (
+                <div className="aspect-video bg-muted rounded-lg flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/80">
+                    <UploadCloud className="h-8 w-8 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">انقر للرفع أو اسحب وأفلت صورة</p>
+                    {/* Hidden file input */}
+                    <input type="file" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept="image/*" onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if(file) {
+                             onChange({ ...block, url: URL.createObjectURL(file) })
+                        }
+                    }}/>
+                </div>
+            )}
              <Input
                 value={block.caption}
                 onChange={(e) => onChange({ ...block, caption: e.target.value })}
@@ -131,19 +151,29 @@ const QuizBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<QuizBlo
     return (
         <div className="relative group bg-card p-4 rounded-lg border">
             <div className="space-y-4">
+                {block.questions.length === 0 && (
+                    <div className='text-center text-muted-foreground py-4'>
+                        <p>هذه كتلة اختبار فارغة.</p>
+                        <Button onClick={addQuestion} variant="link">
+                            <PlusCircle className="ml-2 h-4 w-4" />
+                            أضف سؤالك الأول
+                        </Button>
+                    </div>
+                )}
                 {block.questions.map(q => (
                     <QuizQuestionEditor 
                         key={q.id}
                         question={q}
                         onQuestionChange={(updated) => updateQuestion(q.id, updated)}
                         onDeleteQuestion={() => deleteQuestion(q.id)}
-                        onSave={() => {}} // onSave is handled by onBlur in the child
                     />
                 ))}
-                <Button onClick={addQuestion} variant="outline">
-                    <PlusCircle className="ml-2 h-4 w-4" />
-                    إضافة سؤال
-                </Button>
+                {block.questions.length > 0 && (
+                    <Button onClick={addQuestion} variant="outline">
+                        <PlusCircle className="ml-2 h-4 w-4" />
+                        إضافة سؤال
+                    </Button>
+                )}
             </div>
             {commonDeleteButton(onDelete)}
         </div>
@@ -167,5 +197,3 @@ export function ContentBlockEditor({ block, onChange, onDelete }: BlockEditorPro
             return <div className="text-destructive">كتلة محتوى غير معروفة</div>;
     }
 }
-
-    

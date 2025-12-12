@@ -152,7 +152,7 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
                     <SortableContext items={unit.blocks.map(b => b.id)} strategy={verticalListSortingStrategy}>
                         <div className="space-y-2">
                         {unit.blocks.map((block, index) => (
-                            <div key={block.id} className="group/container relative">
+                            <div key={block.id} className="group/container relative py-2">
                                 <SortableBlockItem 
                                     block={block}
                                     onBlockChange={handleBlockChange}
@@ -160,7 +160,7 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
                                 />
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                         <Button variant="ghost" size="icon" className="absolute -bottom-4 left-1/2 -translate-x-1/2 h-8 w-8 rounded-full bg-background border shadow-sm opacity-0 group-hover/container:opacity-100 transition-opacity">
+                                         <Button variant="ghost" size="icon" className="absolute -bottom-2 left-1/2 -translate-x-1/2 h-6 w-6 rounded-full bg-background border shadow-sm opacity-0 group-hover/container:opacity-100 transition-opacity">
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </PopoverTrigger>
@@ -174,7 +174,7 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
                     </SortableContext>
                     <DragOverlay>
                         {activeBlock && (
-                             <div className="group relative shadow-lg">
+                             <div className="group relative shadow-lg bg-background p-2 rounded-lg">
                                 <ContentBlockEditor block={activeBlock} onChange={() => {}} onDelete={() => {}} />
                             </div>
                         )}

@@ -18,7 +18,6 @@ export function QuizQuestionEditor({
     question: QuizQuestion;
     onQuestionChange: (updatedQuestion: QuizQuestion) => void;
     onDeleteQuestion: () => void;
-    onSave: (questions: QuizQuestion[]) => void;
 }) {
     const [localQuestion, setLocalQuestion] = useState(question);
 
@@ -27,7 +26,10 @@ export function QuizQuestionEditor({
     }, [question]);
 
     const handleBlur = () => {
-        onQuestionChange(localQuestion);
+        // Only call the expensive onQuestionChange when the entire component loses focus
+        if(JSON.stringify(localQuestion) !== JSON.stringify(question)) {
+            onQuestionChange(localQuestion);
+        }
     };
     
     const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,7 +77,7 @@ export function QuizQuestionEditor({
                     {localQuestion.options.map(option => (
                         <div key={option.id} className="flex items-center gap-2 group">
                              <RadioGroupItem value={option.id} id={`${localQuestion.id}-${option.id}`} />
-                             <Label htmlFor={`${localQuestion.id}-${option.id}`} className="flex-1">
+                             <Label htmlFor={`${localQuestion.id}-${option.id}`} className="flex-1 cursor-pointer">
                                 <Input 
                                     placeholder="نص الخيار" 
                                     value={option.text}
