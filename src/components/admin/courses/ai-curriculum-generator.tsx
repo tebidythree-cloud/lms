@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { generateCurriculumAction, CurriculumGeneratorState } from '@/app/actions';
@@ -37,7 +38,7 @@ function SubmitButton() {
 export function AiCurriculumGenerator({ course, courseRef }: AiCurriculumGeneratorProps) {
   const initialState: CurriculumGeneratorState = { message: '', errors: '', curriculum: null };
   const generateWithCourseRef = generateCurriculumAction.bind(null, courseRef);
-  const [state, dispatch] = useFormState(generateWithCourseRef, initialState);
+  const [state, dispatch] = useActionState(generateWithCourseRef, initialState);
 
   // The useDoc hook in the parent will update the UI when the curriculum is saved
   // No need to handle state.curriculum here directly for UI update
