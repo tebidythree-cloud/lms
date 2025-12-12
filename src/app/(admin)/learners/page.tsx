@@ -24,7 +24,7 @@ import type { User, Department, UserRole } from '@/lib/types';
 import { DepartmentCard } from '@/components/admin/departments/department-card';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, addDoc, doc, updateDoc, writeBatch, where, query, getDocs } from 'firebase/firestore';
-import { toast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/use-toast';
 import { ImportCsvDialog } from '@/components/admin/users/import-csv-dialog';
 
 type CsvUser = {
@@ -38,6 +38,7 @@ type CsvUser = {
 
 export default function LearnersPage() {
   const firestore = useFirestore();
+  const { toast } = useToast();
   const { data: users, loading: usersLoading, error: usersError, setData: setUsers } = useCollection<User>(firestore ? collection(firestore, 'users') : null);
   const { data: departments, loading: departmentsLoading, error: departmentsError, setData: setDepartments } = useCollection<Department>(firestore ? collection(firestore, 'departments') : null);
   
@@ -93,7 +94,8 @@ export default function LearnersPage() {
         const docRef = await addDoc(collection(firestore, 'departments'), departmentWithDefaults);
         setDepartments(prev => prev ? [...prev, {id: docRef.id, ...departmentWithDefaults}] : [{id: docRef.id, ...departmentWithDefaults}]);
         toast({ title: 'نجاح', description: 'تمت إضافة القسم بنجاح.' });
-    } catch (error) {
+    } catch (error)
+{
         console.error("Error adding department: ", error);
         toast({ variant: 'destructive', title: 'خطأ', description: 'لم يتم إضافة القسم.' });
     }
@@ -115,68 +117,63 @@ export default function LearnersPage() {
 
   const handleBulkImport = async (importedUsers: CsvUser[]) => {
     if (!firestore || !departments) return;
-
+  
     try {
-        const existingDeptNames = departments.map(d => d.name);
-        const newDeptNames = [...new Set(importedUsers.map(u => u.Department).filter(deptName => !existingDeptNames.includes(deptName)))];
-        
-        const newDepartments: Department[] = [];
-        // Create new departments first
-        for (const deptName of newDeptNames) {
-            const newDeptData = { name: deptName, employeeCount: 0, trainingBudget: 0 };
-            const docRef = await addDoc(collection(firestore, 'departments'), newDeptData);
-            newDepartments.push({ id: docRef.id, ...newDeptData });
-        }
-
-        const allDepartments = [...departments, ...newDepartments];
-        if (newDepartments.length > 0) {
-            setDepartments(allDepartments);
-        }
-
-        const batch = writeBatch(firestore);
-        const newUsers: User[] = [];
-
-        importedUsers.forEach(csvUser => {
-            const department = allDepartments.find(d => d.name === csvUser.Department);
-            if (!department || !department.id) return; // Should not happen
-
-            const userRef = doc(collection(firestore, 'users'));
-            const newUser: Omit<User, 'id'> = {
-                name: csvUser['Full Name'],
-                email: csvUser.Email,
-                jobTitle: csvUser['Job Title'],
-                departmentId: department.id,
-                role: (csvUser.Role || 'learner') as UserRole,
-                status: 'active',
-                points: 0,
-                avatarUrl: `https://i.pravatar.cc/150?u=${csvUser.Email}`
-            };
-            batch.set(userRef, newUser);
-            newUsers.push({ id: userRef.id, ...newUser });
-        });
-
-        await batch.commit();
-
-        // After commit, the IDs in `newUsers` are just placeholders.
-        // We will refetch from the collection to get the final state,
-        // but for immediate UI update, we can add them without real IDs.
-        // A better approach would be to refetch, but this is a quick UI update.
-        // For now, we will add the users to the state with placeholder IDs and let the onSnapshot update it
-        setUsers(prev => (prev ? [...prev, ...newUsers.map(u => ({...u, id: Math.random().toString()}))] : newUsers));
-
-
-        toast({
-            title: 'نجاح الاستيراد',
-            description: `تم استيراد ${newUsers.length} متعلم بنجاح. ${newDepartments.length > 0 ? `وتم إنشاء ${newDepartments.length} قسم جديد.` : ''}`
-        });
-
+      const existingDeptNames = departments.map(d => d.name);
+      const newDeptNames = [...new Set(importedUsers.map(u => u.Department).filter(deptName => !existingDeptNames.includes(deptName)))];
+      
+      const newDepartments: Department[] = [];
+      // Create new departments first and get their actual IDs
+      for (const deptName of newDeptNames) {
+        const newDeptData = { name: deptName, employeeCount: 0, trainingBudget: 0 };
+        const docRef = await addDoc(collection(firestore, 'departments'), newDeptData);
+        newDepartments.push({ id: docRef.id, ...newDeptData });
+      }
+  
+      const allDepartments = [...departments, ...newDepartments];
+      if (newDepartments.length > 0) {
+        // The useCollection hook on departments will update the state automatically
+      }
+  
+      const batch = writeBatch(firestore);
+      let usersAddedCount = 0;
+  
+      importedUsers.forEach(csvUser => {
+        const department = allDepartments.find(d => d.name === csvUser.Department);
+        if (!department || !department.id) return; 
+  
+        const userRef = doc(collection(firestore, 'users'));
+        const newUser: Omit<User, 'id'> = {
+          name: csvUser['Full Name'],
+          email: csvUser.Email,
+          jobTitle: csvUser['Job Title'],
+          departmentId: department.id,
+          role: (csvUser.Role || 'learner') as UserRole,
+          status: 'active',
+          points: 0,
+          avatarUrl: `https://i.pravatar.cc/150?u=${csvUser.Email}`
+        };
+        batch.set(userRef, newUser);
+        usersAddedCount++;
+      });
+  
+      await batch.commit();
+  
+      // The useCollection hook on 'users' will automatically update the UI.
+      // No need to call setUsers manually.
+  
+      toast({
+        title: 'نجاح الاستيراد',
+        description: `تم استيراد ${usersAddedCount} متعلم بنجاح. ${newDepartments.length > 0 ? `وتم إنشاء ${newDepartments.length} قسم جديد.` : ''}`
+      });
+  
     } catch (error) {
-        console.error("Error during bulk import: ", error);
-        toast({
-            variant: 'destructive',
-            title: 'خطأ في الاستيراد',
-            description: 'حدث خطأ أثناء حفظ البيانات. لم يتم استيراد أي مستخدم.'
-        });
+      console.error("Error during bulk import: ", error);
+      toast({
+        variant: 'destructive',
+        title: 'خطأ في الاستيراد',
+        description: 'حدث خطأ أثناء حفظ البيانات. لم يتم استيراد أي مستخدم.'
+      });
     }
   };
 
