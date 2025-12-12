@@ -3,9 +3,9 @@
 import { z } from 'zod';
 import { suggestLearningPaths, SuggestLearningPathsInput } from '@/ai/flows/suggest-learning-paths';
 import { mockAvailableCoursesForAI, mockHistoricalDataForAI } from '@/lib/mock-data';
-import { generateCurriculum, GenerateCurriculumInput } from '@/ai/flows/generate-curriculum';
+import { generateCurriculum, GenerateCurriculumInput, GenerateCurriculumOutput } from '@/ai/flows/generate-curriculum';
 import { doc, updateDoc, DocumentReference } from 'firebase/firestore';
-import { CourseSection, CourseUnit } from '@/lib/types';
+import { CourseSection, CourseUnit, ContentBlock } from '@/lib/types';
 
 
 // == AI Learning Path Suggester ==
@@ -75,6 +75,32 @@ export async function getLearningPathSuggestion(prevState: SuggestionState, form
 
 // == AI Curriculum Generator ==
 
+const generateId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+// Helper to convert AI output to content blocks
+const unitToBlocks = (unit: GenerateCurriculumOutput['curriculum'][0]['units'][0]): ContentBlock[] => {
+    const blocks: ContentBlock[] = [];
+    if (unit.type === 'video') {
+        blocks.push({
+            id: generateId('block'),
+            type: 'video',
+            url: '', // Needs to be filled by user
+        });
+        blocks.push({
+            id: generateId('block'),
+            type: 'text',
+            content: 'أضف وصفًا أو نصًا إضافيًا لهذا الفيديو هنا.',
+        });
+    } else { // article
+        blocks.push({
+            id: generateId('block'),
+            type: 'text',
+            content: `ابدأ بكتابة محتوى هذه الوحدة هنا. يمكنك إضافة المزيد من كتل المحتوى مثل الصور ومقاطع الفيديو والاختبارات القصيرة.`,
+        });
+    }
+    return blocks;
+};
+
 export type CurriculumGeneratorState = {
     message?: string;
     errors?: string;
@@ -98,16 +124,16 @@ export async function generateCurriculumAction(
         const result = await generateCurriculum(aiInput);
         
         if (result && result.curriculum) {
-            // Add unique IDs to sections and units
+            // Add unique IDs to sections and units, and convert units to blocks
             const curriculumWithIds: CourseSection[] = result.curriculum.map(section => ({
                 ...section,
-                id: `section_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                id: generateId('section'),
                 units: section.units.map(unit => ({
-                    ...unit,
-                    id: `unit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                    id: generateId('unit'),
+                    title: unit.title,
                     isDraft: true,
-                    isGenerated: true,
-                } as CourseUnit)),
+                    blocks: unitToBlocks(unit),
+                })),
             }));
             
             await updateDoc(courseRef, { curriculum: curriculumWithIds, description: description || '' });
@@ -120,3 +146,5 @@ export async function generateCurriculumAction(
         return { errors: "An unexpected error occurred while generating the curriculum." };
     }
 }
+
+    

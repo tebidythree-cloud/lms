@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useMemo } from 'react';
 import {
@@ -17,13 +16,11 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 
-import {
+import type {
   Course,
   CourseSection,
   CourseUnit,
-  CourseUnitType,
 } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,10 +28,7 @@ import {
   GripVertical,
   Pencil,
   Trash2,
-  Video,
-  FileText,
-  MapPin,
-  HelpCircle,
+  Book,
 } from 'lucide-react';
 import {
   Accordion,
@@ -44,7 +38,6 @@ import {
 } from '@/components/ui/accordion';
 import { Input } from '@/components/ui/input';
 import { updateDoc, DocumentReference } from 'firebase/firestore';
-import { UnitTypePicker } from './unit-type-picker';
 import { cn } from '@/lib/utils';
 
 interface CurriculumBuilderProps {
@@ -54,23 +47,6 @@ interface CurriculumBuilderProps {
   onSelectUnit: (unit: CourseUnit) => void;
   selectedUnitId?: string | null;
 }
-
-const unitDisplay: {
-  [key in CourseUnitType]: {
-    icon: React.ElementType;
-    color: string;
-    bgColor: string;
-  };
-} = {
-  video: { icon: Video, color: 'text-red-600', bgColor: 'bg-red-100' },
-  article: { icon: FileText, color: 'text-blue-600', bgColor: 'bg-blue-100' },
-  'in-person': {
-    icon: MapPin,
-    color: 'text-green-600',
-    bgColor: 'bg-green-100',
-  },
-  quiz: { icon: HelpCircle, color: 'text-yellow-600', bgColor: 'bg-yellow-100' },
-};
 
 // --- Draggable Components ---
 
@@ -100,7 +76,6 @@ function SortableUnit({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const display = unitDisplay[unit.type];
   const isUntitled = !unit.title || unit.title === 'وحدة بدون عنوان';
 
   return (
@@ -117,13 +92,14 @@ function SortableUnit({
         <GripVertical className="h-5 w-5 text-muted-foreground/30" />
       </button>
       <div
-        className={`flex items-center justify-center h-7 w-7 rounded-full ${
-          display.bgColor
-        } ${isUntitled ? 'opacity-60' : ''}`}
+        className={cn(
+            'flex items-center justify-center h-7 w-7 rounded-full bg-blue-100',
+            isUntitled ? 'opacity-60' : ''
+        )}
       >
-        <display.icon className={`h-4 w-4 ${display.color}`} />
+        <Book className="h-4 w-4 text-blue-600" />
       </div>
-      <span className={`flex-1 ${isUntitled ? 'text-muted-foreground' : ''}`}>
+      <span className={cn('flex-1', isUntitled ? 'text-muted-foreground' : '')}>
         {unit.title}
       </span>
       <Button
@@ -150,10 +126,7 @@ function SortableSection({
   handleSectionTitleChange,
   saveSectionTitle,
   deleteSection,
-  openUnitPicker,
-  onSelectUnit,
-  selectedUnitId,
-  deleteUnit,
+  addUnit,
   children
 }: {
   section: CourseSection;
@@ -164,10 +137,7 @@ function SortableSection({
   handleSectionTitleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   saveSectionTitle: (sectionId: string) => void;
   deleteSection: (sectionId: string) => void;
-  openUnitPicker: (sectionId: string) => void;
-  onSelectUnit: (unit: CourseUnit) => void;
-  selectedUnitId?: string | null;
-  deleteUnit: (unitId: string) => void;
+  addUnit: (sectionId: string) => void;
   children: React.ReactNode;
 }) {
   const {
@@ -244,7 +214,7 @@ function SortableSection({
             <div className="mt-4">
                 <Button
                 variant="ghost"
-                onClick={() => openUnitPicker(section.id)}
+                onClick={() => addUnit(section.id)}
                 className="text-primary hover:text-primary w-full justify-start"
                 >
                 <PlusCircle className="ml-2 h-4 w-4" />
@@ -268,10 +238,6 @@ export function CurriculumBuilder({
 }: CurriculumBuilderProps) {
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [tempSectionTitle, setTempSectionTitle] = useState('');
-  const [isUnitPickerOpen, setIsUnitPickerOpen] = useState(false);
-  const [activeSectionForUnit, setActiveSectionForUnit] = useState<
-    string | null
-  >(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
 
   const curriculum = course.curriculum || [];
@@ -318,27 +284,26 @@ export function CurriculumBuilder({
     setEditingSection(null);
   };
 
-  const openUnitPicker = (sectionId: string) => {
-    setActiveSectionForUnit(sectionId);
-    setIsUnitPickerOpen(true);
-  };
-
-  const handleUnitTypeSelect = async (type: CourseUnitType) => {
-    if (!activeSectionForUnit) return;
+  const addUnit = async (sectionId: string) => {
     const newUnit: CourseUnit = {
       id: `unit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       title: 'وحدة بدون عنوان',
-      type: type,
       isDraft: true,
+      blocks: [
+        {
+          id: `block_${Date.now()}`,
+          type: 'text',
+          content: 'ابدأ بكتابة محتوى الدرس هنا.'
+        }
+      ]
     };
     const updatedCurriculum = curriculum.map((section) =>
-      section.id === activeSectionForUnit
+      section.id === sectionId
         ? { ...section, units: [...section.units, newUnit] }
         : section
     );
     await updateDoc(courseRef, { curriculum: updatedCurriculum });
     onSelectUnit(newUnit);
-    setIsUnitPickerOpen(false);
   };
 
   const deleteSection = async (sectionId: string) => {
@@ -422,10 +387,7 @@ export function CurriculumBuilder({
                 handleSectionTitleChange={handleSectionTitleChange}
                 saveSectionTitle={saveSectionTitle}
                 deleteSection={deleteSection}
-                openUnitPicker={openUnitPicker}
-                onSelectUnit={onSelectUnit}
-                selectedUnitId={selectedUnitId}
-                deleteUnit={deleteUnit}
+                addUnit={addUnit}
               >
                   <SortableContext items={section.units.map(u => u.id)} strategy={verticalListSortingStrategy}>
                     <div className="space-y-2">
@@ -451,11 +413,6 @@ export function CurriculumBuilder({
             إضافة قسم جديد
           </Button>
         </div>
-        <UnitTypePicker
-          open={isUnitPickerOpen}
-          onOpenChange={setIsUnitPickerOpen}
-          onSelect={handleUnitTypeSelect}
-        />
          <DragOverlay>
             {activeItem?.type === 'section' && (
                 <div className='rounded-xl border bg-card p-4 shadow-lg flex items-center gap-2'>
@@ -468,8 +425,8 @@ export function CurriculumBuilder({
             {activeItem?.type === 'unit' && (
                 <div className='flex items-center gap-3 group p-3 rounded-lg bg-card shadow-lg'>
                     <GripVertical className="h-5 w-5 text-muted-foreground/30" />
-                    <div className={`flex items-center justify-center h-7 w-7 rounded-full ${unitDisplay[(activeItem.data as CourseUnit).type].bgColor}`}>
-                        {React.createElement(unitDisplay[(activeItem.data as CourseUnit).type].icon, {className: `h-4 w-4 ${unitDisplay[(activeItem.data as CourseUnit).type].color}`})}
+                     <div className='flex items-center justify-center h-7 w-7 rounded-full bg-blue-100'>
+                        <Book className="h-4 w-4 text-blue-600" />
                     </div>
                     <span className='flex-1'>{(activeItem.data as CourseUnit).title}</span>
                 </div>
@@ -479,3 +436,5 @@ export function CurriculumBuilder({
     </DndContext>
   );
 }
+
+    

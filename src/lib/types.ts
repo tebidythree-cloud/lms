@@ -138,3 +138,5 @@ export type TrainingTarget = {
   totalEmployees: number;
   trainedCount: number;
 };
+
+    

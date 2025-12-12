@@ -1,11 +1,10 @@
-
 'use client';
 
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
-import type { Course, CourseUnit } from '@/lib/types';
+import type { Course, CourseUnit, ContentBlock } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Eye, Settings, ArrowLeft } from 'lucide-react';
@@ -152,7 +151,7 @@ export default function EditCoursePage() {
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[350px_1fr] overflow-hidden">
             
             {/* Curriculum Sidebar (Left) */}
-            <aside className="border-r bg-background p-6 overflow-y-auto">
+            <aside className="border-l bg-background p-6 overflow-y-auto">
                  <CurriculumBuilder
                     course={course}
                     courseRef={courseRef}
@@ -168,7 +167,6 @@ export default function EditCoursePage() {
                     <AiCurriculumGenerator course={course} courseRef={courseRef} />
                 ) : selectedUnit ? (
                     <UnitEditor 
-                        key={selectedUnit.id}
                         unit={selectedUnit} 
                         onUnitChange={handleUnitChange}
                         isSaving={isSaving}
@@ -197,3 +195,5 @@ export default function EditCoursePage() {
     </div>
   );
 }
+
+    
