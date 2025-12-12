@@ -186,5 +186,3 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
 }
 
 export { UnitEditor };
-
-    
