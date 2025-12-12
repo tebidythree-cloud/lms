@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { use, useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
 import type { Course, CourseUnit } from '@/lib/types';
@@ -38,7 +38,7 @@ function StudioLoadingSkeleton() {
 
 
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
-  const { courseId } = use(params);
+  const { courseId } = params;
   const firestore = useFirestore();
   
   const courseRef = useMemo(
@@ -173,7 +173,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
             </main>
 
             {/* Curriculum Sidebar (Right) */}
-            <aside className="border-r bg-background p-6 overflow-y-auto">
+            <aside className="border-l bg-background p-6 overflow-y-auto">
                  <CurriculumBuilder
                     course={course}
                     courseRef={courseRef}
