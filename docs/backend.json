@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile information.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The user's full name." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "jobTitle": { "type": "string", "description": "The user's job title." },
+        "avatarUrl": { "type": "string", "format": "uri", "description": "URL for the user's avatar image." },
+        "departmentId": { "type": "string", "description": "The ID of the department the user belongs to." },
+        "role": { "type": "string", "enum": ["admin", "learner"], "description": "The user's role in the system." },
+        "status": { "type": "string", "enum": ["active", "inactive"], "description": "The user's account status." },
+        "points": { "type": "number", "description": "Points accumulated by the user." }
+      },
+      "required": ["name", "email", "departmentId", "role", "status"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Represents an organizational department.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the department." },
+        "employeeCount": { "type": "number", "description": "The number of employees in the department." },
+        "trainingBudget": { "type": "number", "description": "The annual training budget for the department." }
+      },
+      "required": ["name", "trainingBudget"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Represents a course in the learning management system.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "imageHint": { "type": "string" },
+        "category": { "type": "string" },
+        "type": { "type": "string", "enum": ["online", "in-person", "hybrid"] },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "assignedTo": {
+          "oneOf": [
+            { "type": "string", "enum": ["all"] },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "features": {
+          "type": "object",
+          "properties": {
+            "aiTutor": { "type": "boolean" },
+            "certificate": { "type": "string" }
+          }
+        },
+        "enrolledUsers": { "type": "number", "default": 0 }
+      },
+      "required": ["title", "description", "type", "status"]
+    }
+  },
+  "auth": {
+    "providers": ["anonymous"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores individual user profiles."
+    },
+    "/departments/{departmentId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "Stores organizational departments."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Stores course data."
+    }
+  }
+}

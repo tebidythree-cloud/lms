@@ -1,113 +1,137 @@
+'use client';
+
 import Link from 'next/link';
-import { PlusCircle, MoreHorizontal } from 'lucide-react';
+import Image from 'next/image';
+import { PlusCircle, Users, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import Image from 'next/image';
-import { mockCourses } from '@/lib/mock-data';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import type { Course } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export default function CoursesPage() {
+function CourseCardSkeleton() {
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>الدورات التدريبية</CardTitle>
-            <CardDescription>
-              إدارة الدورات التدريبية المتاحة في المنصة.
-            </CardDescription>
-          </div>
-          <Button asChild size="sm" className="gap-1">
-            <Link href="#">
-              <PlusCircle className="h-4 w-4" />
-              إضافة دورة جديدة
+    <Card className="flex flex-col">
+      <CardHeader className="p-0">
+        <Skeleton className="h-[150px] w-full rounded-t-lg" />
+      </CardHeader>
+      <CardContent className="flex-1 p-4 space-y-2">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-1/4" />
+      </CardContent>
+      <CardFooter className="p-4 pt-0 flex justify-between items-center">
+        <Skeleton className="h-8 w-20" />
+        <Skeleton className="h-6 w-16" />
+      </CardFooter>
+    </Card>
+  );
+}
+
+
+function EmptyState() {
+  return (
+    <div className="text-center p-8 border-2 border-dashed rounded-xl flex flex-col items-center gap-4">
+        <FileText className="w-16 h-16 text-muted-foreground" />
+        <h3 className="text-xl font-semibold">لم يتم إنشاء أي دورات بعد</h3>
+        <p className="text-muted-foreground">ابدأ ببناء مكتبة المحتوى التعليمي الخاصة بك.</p>
+        <Button asChild>
+            <Link href="/courses/new">
+                <PlusCircle className="ml-2 h-4 w-4" />
+                أنشئ دورتك الأولى
             </Link>
-          </Button>
+        </Button>
+    </div>
+  )
+}
+
+function CourseCard({ course }: { course: Course }) {
+  const statusVariant = course.status === 'published' ? 'default' : 'secondary';
+  const statusText = course.status === 'published' ? 'منشورة' : 'مسودة';
+
+  return (
+    <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
+      <CardHeader className="p-0 relative h-40">
+        <Image
+          alt={course.title}
+          className="object-cover"
+          fill
+          src={course.imageUrl || `https://picsum.photos/seed/${course.id}/400/200`}
+          data-ai-hint={course.imageHint}
+        />
+         <div className="absolute top-2 right-2">
+           <Badge variant={statusVariant}>{statusText}</Badge>
         </div>
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="hidden w-[100px] sm:table-cell">
-                <span className="sr-only">صورة الدورة</span>
-              </TableHead>
-              <TableHead>العنوان</TableHead>
-              <TableHead>الفئة</TableHead>
-              <TableHead className="hidden md:table-cell">الحالة</TableHead>
-              <TableHead>
-                <span className="sr-only">الإجراءات</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {mockCourses.map((course) => (
-              <TableRow key={course.id}>
-                <TableCell className="hidden sm:table-cell">
-                  <Image
-                    alt={course.title}
-                    className="aspect-square rounded-md object-cover"
-                    height="64"
-                    src={course.imageUrl}
-                    width="64"
-                    data-ai-hint={course.imageHint}
-                  />
-                </TableCell>
-                <TableCell className="font-medium">{course.title}</TableCell>
-                <TableCell>
-                  <Badge variant="outline">{course.category}</Badge>
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {course.progress === 100
-                    ? 'مكتمل'
-                    : course.progress > 0
-                    ? 'قيد التنفيذ'
-                    : 'لم يبدأ'}
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button aria-haspopup="true" size="icon" variant="ghost">
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">فتح القائمة</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
-                      <DropdownMenuItem>تعديل</DropdownMenuItem>
-                      <DropdownMenuItem>عرض</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">
-                        حذف
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <CardContent className="p-4 flex-1">
+        <CardTitle className="text-lg font-bold mb-1 line-clamp-2">{course.title}</CardTitle>
+        <CardDescription className="text-sm">
+            <Badge variant="outline">{course.category}</Badge>
+        </CardDescription>
       </CardContent>
+      <CardFooter className="p-4 pt-0 flex justify-between items-center text-sm text-muted-foreground">
+        <div className="flex items-center gap-2">
+            <Users className="w-4 h-4" />
+            <span>{course.enrolledUsers || 0} متعلم</span>
+        </div>
+         <Button variant="outline" size="sm" asChild>
+             <Link href={`/courses/${course.id}/edit`}>
+                إدارة
+             </Link>
+        </Button>
+      </CardFooter>
     </Card>
+  );
+}
+
+
+export default function CoursesPage() {
+  const firestore = useFirestore();
+  const { data: courses, loading } = useCollection<Course>(firestore ? collection(firestore, 'courses') : null);
+  
+  return (
+    <div className="space-y-6">
+        <div className="flex items-center justify-between">
+            <div>
+                <h2 className="text-3xl font-bold tracking-tight">إدارة الدورات</h2>
+                <p className="text-muted-foreground">
+                إنشاء وتعديل الدورات التدريبية المتاحة في المنصة.
+                </p>
+            </div>
+            <Button asChild size="sm" className="gap-1">
+                <Link href="/courses/new">
+                <PlusCircle className="h-4 w-4" />
+                إضافة دورة جديدة
+                </Link>
+            </Button>
+        </div>
+        
+        {loading && (
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Array.from({ length: 3 }).map((_, i) => <CourseCardSkeleton key={i} />)}
+            </div>
+        )}
+
+        {!loading && courses && courses.length > 0 && (
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {courses.map((course) => (
+                    <CourseCard key={course.id} course={course} />
+                ))}
+            </div>
+        )}
+
+        {!loading && (!courses || courses.length === 0) && (
+            <EmptyState />
+        )}
+    </div>
   );
 }

@@ -22,12 +22,20 @@ export type Department = {
 };
 
 export type Course = {
-  id: string;
+  id?: string;
   title: string;
+  description: string;
   category: string;
-  progress: number;
   imageUrl: string;
   imageHint: string;
+  type: 'online' | 'in-person' | 'hybrid';
+  status: 'draft' | 'published';
+  assignedTo: 'all' | string[]; // 'all' or array of department IDs
+  features: {
+    aiTutor: boolean;
+    certificate: string; // e.g., 'standard', 'gold', 'none'
+  };
+  enrolledUsers?: number;
 };
 
 export type LearningPath = {
