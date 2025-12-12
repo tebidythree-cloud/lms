@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, LogOut, PanelLeft, Search } from 'lucide-react';
+import { Bell, LogOut, PanelLeft, Search, Download } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,6 +56,12 @@ export default function AppHeader() {
 
 
       <div className="flex items-center gap-2">
+        <Button asChild variant="ghost" size="icon" className="rounded-full">
+            <a href="/download-code" download="saudi-lms-app.zip">
+                <Download className="h-5 w-5" />
+                <span className="sr-only">تحميل الكود</span>
+            </a>
+        </Button>
         <Button variant="ghost" size="icon" className="rounded-full">
           <Bell className="h-5 w-5" />
           <span className="sr-only">عرض الإشعارات</span>
