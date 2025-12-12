@@ -101,16 +101,15 @@ export async function generateCurriculumAction(
             // Add unique IDs to sections and units
             const curriculumWithIds: CourseSection[] = result.curriculum.map(section => ({
                 ...section,
-                id: `section_${Date.now()}_${Math.random()}`,
+                id: `section_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
                 units: section.units.map(unit => ({
                     ...unit,
-                    id: `unit_${Date.now()}_${Math.random()}`,
+                    id: `unit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
                     isDraft: true,
-                    isGenerated: true,
                 } as CourseUnit)),
             }));
             
-            await updateDoc(courseRef, { curriculum: curriculumWithIds });
+            await updateDoc(courseRef, { curriculum: curriculumWithIds, description: description || '' });
             return { message: 'Curriculum generated successfully!', curriculum: curriculumWithIds };
         }
         return { errors: "Failed to generate curriculum from AI." };

@@ -20,22 +20,34 @@ export type GenerateCurriculumInput = z.infer<
 
 const CourseUnitSchema = z.object({
   title: z.string().describe('The title of the lesson or unit.'),
-  type: z.enum(['article', 'video']).describe('The type of content for the unit. Default to article unless the title strongly implies video content.'),
+  type: z
+    .enum(['article', 'video'])
+    .describe(
+      'The type of content for the unit. Default to article unless the title strongly implies video content.'
+    ),
 });
 
 const CourseSectionSchema = z.object({
-    title: z.string().describe('The title of the course section or chapter.'),
-    units: z.array(CourseUnitSchema).describe('An array of lessons or units within this section.'),
-  });
+  title: z.string().describe('The title of the course section or chapter.'),
+  description: z
+    .string()
+    .describe('A brief, one-sentence description of what this section covers.'),
+  units: z
+    .array(CourseUnitSchema)
+    .describe('An array of lessons or units within this section.'),
+});
 
 const GenerateCurriculumOutputSchema = z.object({
-    curriculum: z.array(CourseSectionSchema).describe('The generated course curriculum, consisting of sections and units.'),
+  curriculum: z
+    .array(CourseSectionSchema)
+    .describe(
+      'The generated course curriculum, consisting of sections and units.'
+    ),
 });
 
 export type GenerateCurriculumOutput = z.infer<
   typeof GenerateCurriculumOutputSchema
 >;
-
 
 const prompt = ai.definePrompt({
   name: 'generateCurriculumPrompt',
@@ -45,6 +57,7 @@ const prompt = ai.definePrompt({
 
 The curriculum should be broken down into sections (chapters or modules), and each section should contain multiple units (lessons).
 
+For each section, provide a clear title and a concise one-sentence description of its content.
 For each unit, provide a clear, concise title. The unit type should be 'article' by default. Only set it to 'video' if the unit title explicitly suggests video content (e.g., "Introduction Video", "Live Demo").
 
 Course Title: {{{title}}}
@@ -66,7 +79,8 @@ const generateCurriculumFlow = ai.defineFlow(
   }
 );
 
-
-export async function generateCurriculum(input: GenerateCurriculumInput): Promise<GenerateCurriculumOutput> {
-    return await generateCurriculumFlow(input);
+export async function generateCurriculum(
+  input: GenerateCurriculumInput
+): Promise<GenerateCurriculumOutput> {
+  return await generateCurriculumFlow(input);
 }

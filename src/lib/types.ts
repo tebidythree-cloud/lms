@@ -43,6 +43,7 @@ export type CourseUnit = {
 export type CourseSection = {
   id: string;
   title: string;
+  description: string;
   units: CourseUnit[];
 };
 

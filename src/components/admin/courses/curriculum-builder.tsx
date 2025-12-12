@@ -61,11 +61,12 @@ export function CurriculumBuilder({
     const newSection: CourseSection = {
       id: `section_${Date.now()}`,
       title: 'قسم جديد',
+      description: '',
       units: [],
     };
     const updatedCurriculum = [...(course.curriculum || []), newSection];
     await updateDoc(courseRef, { curriculum: updatedCurriculum });
-    setCourse({ ...course, curriculum: updatedCurriculum });
+    // The useDoc hook will update the course state automatically
   };
 
   const startEditingSection = (section: CourseSection) => {
@@ -87,7 +88,7 @@ export function CurriculumBuilder({
       return section;
     });
     await updateDoc(courseRef, { curriculum: updatedCurriculum });
-    setCourse({ ...course, curriculum: updatedCurriculum });
+    // The useDoc hook will update the course state automatically
     setEditingSection(null);
   };
 
@@ -100,7 +101,7 @@ export function CurriculumBuilder({
     if (!activeSectionForUnit) return;
 
     const newUnit: CourseUnit = {
-      id: `unit_${Date.now()}`,
+      id: `unit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       title: 'وحدة بدون عنوان',
       type: type,
       isDraft: true,
@@ -117,15 +118,16 @@ export function CurriculumBuilder({
     });
 
     await updateDoc(courseRef, { curriculum: updatedCurriculum });
-    setCourse({ ...course, curriculum: updatedCurriculum });
+    // The useDoc hook updates the course, which triggers a re-render.
+    // The new unit is then passed to onSelectUnit in the parent component.
+    onSelectUnit(newUnit);
     setIsUnitPickerOpen(false);
-    onSelectUnit(newUnit); // Select the new unit for editing
   };
 
   const deleteSection = async (sectionId: string) => {
      const updatedCurriculum = course.curriculum.filter(s => s.id !== sectionId);
      await updateDoc(courseRef, { curriculum: updatedCurriculum });
-     setCourse({ ...course, curriculum: updatedCurriculum });
+     // The useDoc hook will update the course state automatically
   }
 
   const deleteUnit = async (unitId: string) => {
@@ -134,7 +136,7 @@ export function CurriculumBuilder({
         units: section.units.filter(u => u.id !== unitId)
     }));
     await updateDoc(courseRef, { curriculum: updatedCurriculum });
-    setCourse({ ...course, curriculum: updatedCurriculum });
+    // The useDoc hook will update the course state automatically
   }
 
   const defaultOpenValue = course.curriculum?.map(s => s.id) || [];
@@ -151,7 +153,7 @@ export function CurriculumBuilder({
           >
             <div className="flex items-center gap-2 group p-4">
               <GripVertical className="h-5 w-5 text-muted-foreground/50 cursor-grab" />
-              <AccordionTrigger className="p-0 flex-1 text-lg font-semibold hover:no-underline">
+              <AccordionTrigger className="p-0 flex-1 hover:no-underline flex flex-col items-start gap-1">
                 {editingSection === section.id ? (
                   <Input
                     value={tempSectionTitle}
@@ -162,21 +164,30 @@ export function CurriculumBuilder({
                     }
                     className="text-lg font-semibold"
                     autoFocus
+                    onClick={(e) => e.stopPropagation()}
                   />
                 ) : (
-                  <span>
-                    {index + 1}. {section.title}
-                  </span>
+                  <>
+                    <span className="text-lg font-semibold text-right">
+                        {index + 1}. {section.title}
+                    </span>
+                    {section.description && (
+                         <span className="text-sm text-muted-foreground font-normal text-right">
+                           {section.description}
+                         </span>
+                    )}
+                  </>
                 )}
               </AccordionTrigger>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => startEditingSection(section)}
+                className='h-8 w-8'
               >
                 <Pencil className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="icon" className='text-destructive hover:text-destructive' onClick={() => deleteSection(section.id)}>
+              <Button variant="ghost" size="icon" className='text-destructive hover:text-destructive h-8 w-8' onClick={() => deleteSection(section.id)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
@@ -191,8 +202,8 @@ export function CurriculumBuilder({
                       onClick={() => onSelectUnit(unit)}
                     >
                       <GripVertical className="h-5 w-5 text-muted-foreground/30 cursor-grab" />
-                      <Icon className={`h-5 w-5 shrink-0 ${unit.isDraft ? 'text-muted-foreground' : 'text-primary'}`} />
-                      <span className={`flex-1 ${unit.isDraft ? 'text-muted-foreground' : ''}`}>{unit.title}</span>
+                      <Icon className={`h-5 w-5 shrink-0 ${!unit.title || unit.title === "وحدة بدون عنوان" ? 'text-muted-foreground' : 'text-primary'}`} />
+                      <span className={`flex-1 ${!unit.title || unit.title === "وحدة بدون عنوان" ? 'text-muted-foreground' : ''}`}>{unit.title}</span>
                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); deleteUnit(unit.id)}}>
                           <Trash2 className="h-4 w-4" />
                       </Button>
