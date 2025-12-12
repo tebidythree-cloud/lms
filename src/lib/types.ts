@@ -59,8 +59,8 @@ export type Course = {
     aiTutor: boolean;
     certificate: string; // e.g., 'standard', 'gold', 'none'
   };
-  enrolledUsers?: number;
-  curriculum?: CourseSection[];
+  enrolledUsers: number;
+  curriculum: CourseSection[];
 };
 
 export type LearningPath = {
@@ -97,3 +97,5 @@ export type TrainingTarget = {
   totalEmployees: number;
   trainedCount: number;
 };
+
+    

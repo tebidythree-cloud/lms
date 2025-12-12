@@ -58,7 +58,7 @@
           "items": { "$ref": "#/entities/CourseSection" }
         }
       },
-      "required": ["title", "description", "type", "status"]
+      "required": ["title", "description", "type", "status", "enrolledUsers", "curriculum"]
     },
     "CourseSection": {
       "title": "Course Section",
@@ -112,3 +112,5 @@
     }
   }
 }
+
+    
