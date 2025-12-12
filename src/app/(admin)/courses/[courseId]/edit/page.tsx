@@ -1,12 +1,13 @@
+
 'use client';
 
 import React, { use, useMemo, useState, useEffect } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
-import type { Course, Department } from '@/lib/types';
+import type { Course } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Eye, Settings, UploadCloud, PlusCircle } from 'lucide-react';
+import { Loader2, Eye, Settings, PlusCircle } from 'lucide-react';
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -34,7 +35,7 @@ function StudioLoadingSkeleton() {
 
 
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
-  const courseId = params.courseId;
+  const { courseId } = use(params);
   const firestore = useFirestore();
   
   const courseRef = useMemo(
