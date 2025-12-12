@@ -38,12 +38,11 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Input } from '@/components/ui/input';
-import { updateDoc, DocumentReference } from 'firebase/firestore';
+import { produce } from 'immer';
 import { cn } from '@/lib/utils';
 
 interface CurriculumBuilderProps {
   course: Course;
-  courseRef: DocumentReference;
   setCourse: React.Dispatch<React.SetStateAction<Course | null>>;
   onSelectUnit: (unit: CourseUnit) => void;
   selectedUnitId?: string | null;
@@ -232,7 +231,6 @@ function SortableSection({
 
 export function CurriculumBuilder({
   course,
-  courseRef,
   setCourse,
   onSelectUnit,
   selectedUnitId,
@@ -257,15 +255,20 @@ export function CurriculumBuilder({
   
   const activeItem = useMemo(() => items.find(item => item.id === activeDragId), [activeDragId, items]);
 
-  const handleAddSection = async () => {
+  const handleSetCourse = (updater: (draft: Course) => void) => {
+    setCourse(prev => produce(prev!, updater));
+  }
+
+  const handleAddSection = () => {
     const newSection: CourseSection = {
       id: `section_${Date.now()}`,
       title: 'قسم جديد',
       description: '',
       units: [],
     };
-    const updatedCurriculum = [...curriculum, newSection];
-    await updateDoc(courseRef, { curriculum: updatedCurriculum });
+    handleSetCourse(draft => {
+        draft.curriculum.push(newSection);
+    })
   };
 
   const startEditingSection = (section: CourseSection) => {
@@ -277,15 +280,17 @@ export function CurriculumBuilder({
     setTempSectionTitle(e.target.value);
   };
 
-  const saveSectionTitle = async (sectionId: string) => {
-    const updatedCurriculum = curriculum.map((section) =>
-      section.id === sectionId ? { ...section, title: tempSectionTitle } : section
-    );
-    await updateDoc(courseRef, { curriculum: updatedCurriculum });
+  const saveSectionTitle = (sectionId: string) => {
+    handleSetCourse(draft => {
+        const section = draft.curriculum.find(s => s.id === sectionId);
+        if (section) {
+            section.title = tempSectionTitle;
+        }
+    });
     setEditingSection(null);
   };
 
-  const addUnit = async (sectionId: string) => {
+  const addUnit = (sectionId: string) => {
     const newUnit: CourseUnit = {
       id: `unit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       title: 'وحدة بدون عنوان',
@@ -298,26 +303,27 @@ export function CurriculumBuilder({
         }
       ]
     };
-    const updatedCurriculum = curriculum.map((section) =>
-      section.id === sectionId
-        ? { ...section, units: [...section.units, newUnit] }
-        : section
-    );
-    await updateDoc(courseRef, { curriculum: updatedCurriculum });
+    handleSetCourse(draft => {
+        const section = draft.curriculum.find(s => s.id === sectionId);
+        if (section) {
+            section.units.push(newUnit);
+        }
+    });
     onSelectUnit(newUnit);
   };
 
-  const deleteSection = async (sectionId: string) => {
-    const updatedCurriculum = curriculum.filter((s) => s.id !== sectionId);
-    await updateDoc(courseRef, { curriculum: updatedCurriculum });
+  const deleteSection = (sectionId: string) => {
+    handleSetCourse(draft => {
+        draft.curriculum = draft.curriculum.filter((s) => s.id !== sectionId);
+    });
   };
 
-  const deleteUnit = async (unitId: string) => {
-    const updatedCurriculum = curriculum.map((section) => ({
-      ...section,
-      units: section.units.filter((u) => u.id !== unitId),
-    }));
-    await updateDoc(courseRef, { curriculum: updatedCurriculum });
+  const deleteUnit = (unitId: string) => {
+    handleSetCourse(draft => {
+        draft.curriculum.forEach(section => {
+            section.units = section.units.filter((u) => u.id !== unitId);
+        });
+    });
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -334,34 +340,31 @@ export function CurriculumBuilder({
   
     if (!activeItem || !overItem) return;
   
-    let newCurriculum = JSON.parse(JSON.stringify(curriculum));
-  
-    if (activeItem.type === 'section' && overItem.type === 'section') {
-      // Reordering sections
-      const oldIndex = curriculum.findIndex(s => s.id === active.id);
-      const newIndex = curriculum.findIndex(s => s.id === over.id);
-      newCurriculum = arrayMove(newCurriculum, oldIndex, newIndex);
-    } else if (activeItem.type === 'unit') {
-      // Reordering units
-      const sourceSectionIndex = curriculum.findIndex(s => s.id === activeItem.parentId);
-      const sourceUnitIndex = curriculum[sourceSectionIndex].units.findIndex(u => u.id === active.id);
-      
-      const destinationSectionId = overItem.type === 'unit' ? overItem.parentId : overItem.id;
-      const destinationSectionIndex = curriculum.findIndex(s => s.id === destinationSectionId);
-      
-      const [movedUnit] = newCurriculum[sourceSectionIndex].units.splice(sourceUnitIndex, 1);
-      
-      if (overItem.type === 'unit') {
-        const destinationUnitIndex = newCurriculum[destinationSectionIndex].units.findIndex(u => u.id === over.id);
-        newCurriculum[destinationSectionIndex].units.splice(destinationUnitIndex, 0, movedUnit);
-      } else { // Dropped on a section
-        newCurriculum[destinationSectionIndex].units.push(movedUnit);
-      }
-    }
-  
-    if (JSON.stringify(newCurriculum) !== JSON.stringify(curriculum)) {
-      await updateDoc(courseRef, { curriculum: newCurriculum });
-    }
+    handleSetCourse(draft => {
+        if (activeItem.type === 'section' && overItem.type === 'section') {
+            const oldIndex = draft.curriculum.findIndex(s => s.id === active.id);
+            const newIndex = draft.curriculum.findIndex(s => s.id === over.id);
+            draft.curriculum = arrayMove(draft.curriculum, oldIndex, newIndex);
+        } else if (activeItem.type === 'unit') {
+            const sourceSectionIndex = draft.curriculum.findIndex(s => s.id === activeItem.parentId);
+            
+            if (sourceSectionIndex === -1) return;
+
+            const sourceUnitIndex = draft.curriculum[sourceSectionIndex].units.findIndex(u => u.id === active.id);
+            const [movedUnit] = draft.curriculum[sourceSectionIndex].units.splice(sourceUnitIndex, 1);
+            
+            const destinationSectionId = overItem.type === 'unit' ? overItem.parentId : overItem.id;
+            const destinationSectionIndex = draft.curriculum.findIndex(s => s.id === destinationSectionId);
+            if (destinationSectionIndex === -1) return;
+
+            if (overItem.type === 'unit') {
+                const destinationUnitIndex = draft.curriculum[destinationSectionIndex].units.findIndex(u => u.id === over.id);
+                draft.curriculum[destinationSectionIndex].units.splice(destinationUnitIndex, 0, movedUnit);
+            } else { 
+                draft.curriculum[destinationSectionIndex].units.push(movedUnit);
+            }
+        }
+    });
   };
 
   const defaultOpenValue = curriculum.map((s) => s.id);

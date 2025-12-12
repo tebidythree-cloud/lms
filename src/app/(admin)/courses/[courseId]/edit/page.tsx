@@ -14,6 +14,7 @@ import { CurriculumBuilder } from '@/components/admin/courses/curriculum-builder
 import { AiCurriculumGenerator } from '@/components/admin/courses/ai-curriculum-generator';
 import { UnitEditor } from '@/components/admin/courses/unit-editor';
 import { useToast } from '@/hooks/use-toast';
+import { produce } from 'immer';
 
 function StudioLoadingSkeleton() {
     return (
@@ -55,10 +56,16 @@ export default function EditCoursePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<CourseUnit | null>(null);
-  const [hasChanges, setHasChanges] = useState(false);
+  
+  // This is the single source of truth for changes.
+  const hasChanges = useMemo(() => {
+    if (!course || !localCourse) return false;
+    return JSON.stringify(course) !== JSON.stringify(localCourse);
+  }, [course, localCourse]);
+
 
   useEffect(() => {
-    if (course) {
+    if (course && !localCourse) {
       setLocalCourse(course);
       
       const findUnit = (unitId: string | undefined) => {
@@ -78,26 +85,16 @@ export default function EditCoursePage() {
       }
       
       setSelectedUnit(currentSelectedUnit);
-      setHasChanges(false);
     }
-  }, [course]);
+  }, [course, localCourse]);
   
-  const markChanges = useCallback(() => {
-      if(!hasChanges) setHasChanges(true);
-  }, [hasChanges]);
 
-
-  const handleLocalCourseChange = useCallback((updater: (prevCourse: Course) => Course) => {
+  const handleSetCourse = useCallback((updater: (draft: Course) => void) => {
     setLocalCourse(prev => {
-      if (!prev) return null;
-      const nextState = updater(prev);
-      // This is a deep compare, might be slow for very large courses
-      if (JSON.stringify(nextState) !== JSON.stringify(prev)) {
-        markChanges();
-      }
-      return nextState;
-    });
-  }, [markChanges]);
+        if (!prev) return null;
+        return produce(prev, updater);
+    })
+  }, []);
 
 
   const handleSave = async () => {
@@ -105,13 +102,18 @@ export default function EditCoursePage() {
     
     setIsSaving(true);
     try {
+      // Exclude the 'id' field from the object being saved
       const { id, ...courseToSave } = localCourse;
       await updateDoc(courseRef, courseToSave);
+      
+      // Manually trigger a re-sync with the new saved state.
+      setLocalCourse(localCourse);
+
       toast({
         title: "تم الحفظ بنجاح",
         description: "تم حفظ التغييرات على الدورة.",
       });
-      setHasChanges(false);
+
     } catch (error) {
       console.error('Failed to save course', error);
       toast({
@@ -124,37 +126,22 @@ export default function EditCoursePage() {
     }
   };
   
-  const handleSetCourse = useCallback((updater: React.SetStateAction<Course | null>) => {
-    if (typeof updater === 'function') {
-      setLocalCourse(prev => {
-        const newState = prev ? updater(prev) : null;
-        if(JSON.stringify(newState) !== JSON.stringify(prev)) markChanges();
-        return newState;
-      });
-    } else {
-      if(JSON.stringify(updater) !== JSON.stringify(localCourse)) markChanges();
-      setLocalCourse(updater);
-    }
-  }, [localCourse, markChanges]);
-
-
   const handleUnitChange = useCallback((updater: React.SetStateAction<CourseUnit>) => {
-    handleLocalCourseChange(prevCourse => {
-      if (!selectedUnit) return prevCourse;
-      
-      const newUnit = typeof updater === 'function' ? updater(selectedUnit) : updater;
-
-      const updatedCurriculum = prevCourse.curriculum.map(section => ({
-          ...section,
-          units: section.units.map(unit => 
-              unit.id === selectedUnit.id ? newUnit : unit
-          )
-      }));
-
-      setSelectedUnit(newUnit);
-      return { ...prevCourse, curriculum: updatedCurriculum };
-    });
-  }, [selectedUnit, handleLocalCourseChange]);
+    handleSetCourse(draft => {
+        if (!selectedUnit) return;
+        
+        const newUnit = typeof updater === 'function' ? updater(selectedUnit) : updater;
+  
+        const section = draft.curriculum.find(s => s.units.some(u => u.id === selectedUnit.id));
+        if(section) {
+            const unitIndex = section.units.findIndex(u => u.id === selectedUnit.id);
+            if(unitIndex > -1) {
+                section.units[unitIndex] = newUnit;
+            }
+        }
+        setSelectedUnit(newUnit);
+      });
+  }, [selectedUnit, handleSetCourse]);
   
   const hasCurriculum = localCourse && localCourse.curriculum && localCourse.curriculum.length > 0;
 
@@ -179,7 +166,7 @@ export default function EditCoursePage() {
              <Input
                 value={localCourse.title}
                 onChange={(e) => {
-                    handleLocalCourseChange(prev => ({...prev, title: e.target.value}));
+                    handleSetCourse(draft => { draft.title = e.target.value });
                 }}
                 className="text-xl font-semibold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto bg-transparent"
                 placeholder="دورة بدون عنوان"
@@ -208,8 +195,7 @@ export default function EditCoursePage() {
             <aside className="border-l bg-background p-6 overflow-y-auto">
                  <CurriculumBuilder
                     course={localCourse}
-                    courseRef={courseRef}
-                    setCourse={handleSetCourse}
+                    setCourse={setLocalCourse as any}
                     onSelectUnit={setSelectedUnit}
                     selectedUnitId={selectedUnit?.id}
                 />
@@ -245,7 +231,7 @@ export default function EditCoursePage() {
             open={isSettingsOpen}
             onOpenChange={setIsSettingsOpen}
             course={localCourse}
-            onCourseChange={(updater) => handleLocalCourseChange(updater as any)}
+            onCourseChange={(updater) => setLocalCourse(updater as any)}
         />
     </div>
   );
