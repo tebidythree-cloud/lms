@@ -59,63 +59,50 @@ export default function EditCoursePage() {
 
   useEffect(() => {
     if (course) {
-      // Initialize local state only when course data from firestore arrives or changes
       setLocalCourse(course);
 
-      // If a unit is selected, find its latest version in the new course data
       if (selectedUnit) {
           const newUnitVersion = course.curriculum?.flatMap(s => s.units).find(u => u.id === selectedUnit.id);
           if (newUnitVersion) {
             setSelectedUnit(newUnitVersion);
           } else {
-            // The unit was deleted from the curriculum, so deselect it in the UI
             setSelectedUnit(null); 
           }
       } else if (course.curriculum?.length > 0 && course.curriculum[0].units.length > 0) {
-        // If no unit is selected, select the first one by default
         setSelectedUnit(course.curriculum[0].units[0]);
       } else {
         setSelectedUnit(null);
       }
+      setHasChanges(false); // Reset changes on new data from firestore
     }
   }, [course]);
   
-  useEffect(() => {
-      // Compare course from Firestore with local state to detect changes
-      if(course && localCourse) {
-        // A deep comparison is needed here. Simple JSON.stringify can have key order issues.
-        // For simplicity, we'll stick with it, but a robust solution would use a deep-diff library.
-        const remoteJson = JSON.stringify(course);
-        const localJson = JSON.stringify(localCourse);
-        setHasChanges(remoteJson !== localJson);
-      } else {
-        setHasChanges(false);
-      }
-  }, [course, localCourse]);
+  const markChanges = useCallback(() => {
+      if(!hasChanges) setHasChanges(true);
+  }, [hasChanges]);
 
 
-  const handleLocalCourseChange = (updater: React.SetStateAction<Course>) => {
+  const handleLocalCourseChange = useCallback((updater: React.SetStateAction<Course>) => {
     setLocalCourse(prevCourse => {
-        if (!prevCourse) return null; // Should not happen if course is loaded
-        if (typeof updater === 'function') {
-            return updater(prevCourse);
-        }
-        return updater;
+        if (!prevCourse) return null;
+        const nextCourse = typeof updater === 'function' ? updater(prevCourse) : updater;
+        return nextCourse;
     });
-  }
+    markChanges();
+  }, [markChanges]);
 
   const handleSave = async () => {
     if (!courseRef || !localCourse || !hasChanges) return;
     
     setIsSaving(true);
     try {
-      // Omit id from the data being saved to avoid Firestore errors
       const { id, ...courseToSave } = localCourse;
       await updateDoc(courseRef, courseToSave);
       toast({
         title: "تم الحفظ بنجاح",
         description: "تم حفظ التغييرات على الدورة.",
       });
+      setHasChanges(false); // Reset after successful save
     } catch (error) {
       console.error('Failed to save course', error);
       toast({
@@ -128,18 +115,21 @@ export default function EditCoursePage() {
     }
   };
   
-  const setCourseData = (updater: React.SetStateAction<Course | null>) => {
+  const setCourseData = useCallback((updater: React.SetStateAction<Course | null>) => {
     if (typeof updater === 'function') {
-      setLocalCourse(prev => prev ? updater(prev) : null);
+      setLocalCourse(prev => {
+          const newState = prev ? updater(prev) : null;
+          return newState;
+      });
     } else {
       setLocalCourse(updater);
     }
-  };
+    markChanges();
+  }, [markChanges]);
 
-  const handleUnitChange = (updater: React.SetStateAction<CourseUnit>) => {
-    if (!localCourse || !selectedUnit) return;
-  
-    const unitId = selectedUnit.id;
+
+  const handleUnitChange = useCallback((updater: React.SetStateAction<CourseUnit>) => {
+    if (!selectedUnit) return;
   
     setLocalCourse(prevCourse => {
       if (!prevCourse) return null;
@@ -149,18 +139,18 @@ export default function EditCoursePage() {
       const updatedCurriculum = prevCourse.curriculum.map(section => ({
           ...section,
           units: section.units.map(unit => 
-              unit.id === unitId ? newUnit : unit
+              unit.id === selectedUnit.id ? newUnit : unit
           )
       }));
   
       const updatedCourse = { ...prevCourse, curriculum: updatedCurriculum };
       
-      // Also update the selectedUnit state to keep it in sync
       setSelectedUnit(newUnit);
       
       return updatedCourse;
     });
-  };
+    markChanges();
+  }, [selectedUnit, markChanges]);
   
   const hasCurriculum = localCourse && localCourse.curriculum && localCourse.curriculum.length > 0;
 
@@ -184,7 +174,10 @@ export default function EditCoursePage() {
             {(isSaving) && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
              <Input
                 value={localCourse.title}
-                onChange={(e) => setLocalCourse({...localCourse, title: e.target.value})}
+                onChange={(e) => {
+                    setLocalCourse({...localCourse, title: e.target.value});
+                    markChanges();
+                }}
                 className="text-xl font-semibold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto bg-transparent"
                 placeholder="دورة بدون عنوان"
             />
@@ -227,7 +220,7 @@ export default function EditCoursePage() {
                     <UnitEditor 
                         key={selectedUnit.id}
                         unit={selectedUnit} 
-                        onUnitChange={handleUnitChange as any}
+                        onUnitChange={handleUnitChange}
                     />
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full text-center p-8">

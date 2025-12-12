@@ -60,19 +60,19 @@ function SortableBlockItem({
 }
 
 
-function UnitEditor({ unit, onUnitChange: onUnitChangeProp }: { unit: CourseUnit, onUnitChange: (updater: React.SetStateAction<CourseUnit>) => void }) {
+function UnitEditor({ unit, onUnitChange }: { unit: CourseUnit, onUnitChange: (updater: React.SetStateAction<CourseUnit>) => void }) {
     
     const [activeId, setActiveId] = React.useState<string | null>(null);
     const sensors = useSensors(useSensor(PointerSensor));
 
-    const onUnitChange = useDebouncedCallback(onUnitChangeProp, 300);
+    const debouncedOnUnitChange = useDebouncedCallback(onUnitChange, 300);
 
     const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        onUnitChangeProp(prevUnit => ({ ...prevUnit, title: e.target.value }));
+        onUnitChange(prevUnit => ({ ...prevUnit, title: e.target.value }));
     };
 
     const handleBlockChange = (blockId: string, updatedBlock: ContentBlock) => {
-        onUnitChangeProp(prevUnit => ({
+        debouncedOnUnitChange(prevUnit => ({
             ...prevUnit,
             blocks: prevUnit.blocks.map(b => b.id === blockId ? updatedBlock : b)
         }));
@@ -97,15 +97,15 @@ function UnitEditor({ unit, onUnitChange: onUnitChangeProp }: { unit: CourseUnit
         };
         const newBlock = createNewBlock();
         
-        onUnitChangeProp(prevUnit => {
+        onUnitChange(prevUnit => {
             const newBlocks = [...prevUnit.blocks];
             newBlocks.splice(index + 1, 0, newBlock);
             return { ...prevUnit, blocks: newBlocks };
         });
-    }, [onUnitChangeProp]);
+    }, [onUnitChange]);
 
     const deleteBlock = (blockId: string) => {
-        onUnitChangeProp(prevUnit => {
+        onUnitChange(prevUnit => {
             if (prevUnit.blocks.length <= 1) return prevUnit;
             return {
                 ...prevUnit,
@@ -122,7 +122,7 @@ function UnitEditor({ unit, onUnitChange: onUnitChangeProp }: { unit: CourseUnit
         setActiveId(null);
         const { active, over } = event;
         if (over && active.id !== over.id) {
-            onUnitChangeProp(prevUnit => {
+            onUnitChange(prevUnit => {
                 const oldIndex = prevUnit.blocks.findIndex(b => b.id === active.id);
                 const newIndex = prevUnit.blocks.findIndex(b => b.id === over.id);
                 return { ...prevUnit, blocks: arrayMove(prevUnit.blocks, oldIndex, newIndex) };
