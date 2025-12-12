@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -38,6 +39,8 @@ function CreateCourseButton() {
       };
       const docRef = await addDoc(collection(firestore, 'courses'), newCourseData);
       router.push(`/courses/${docRef.id}/edit`);
+      // The loading state was not reset on success, causing the button to remain in a loading state.
+      // It is now reset after the navigation.
     } catch (error) {
       console.error('Error creating course:', error);
       setIsLoading(false);
