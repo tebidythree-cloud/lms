@@ -37,7 +37,7 @@ const courseUnitSchema = z.object({
     .transform((arg) => (arg ? new Date(arg) : undefined)),
   endTime: z
     .date()
-    .or(z.string())
+or(z.string())
     .optional()
     .transform((arg) => (arg ? new Date(arg) : undefined)),
   capacity: z.number().optional(),
@@ -81,11 +81,12 @@ export default function EditCoursePage({
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const { courseId } = params;
 
   // Data fetching
   const courseRef = useMemo(
-    () => (firestore ? doc(firestore, 'courses', params.courseId) : null),
-    [firestore, params.courseId]
+    () => (firestore ? doc(firestore, 'courses', courseId) : null),
+    [firestore, courseId]
   );
   const { data: course, loading: courseLoading } = useDoc<Course>(courseRef);
   const { data: departments, loading: departmentsLoading } =
@@ -207,5 +208,3 @@ export default function EditCoursePage({
     </div>
   );
 }
-
-    
