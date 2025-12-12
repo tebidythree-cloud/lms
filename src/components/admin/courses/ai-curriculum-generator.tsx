@@ -1,18 +1,19 @@
 'use client';
 
 import React from 'react';
-import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useFormState, useFormStatus } from 'react-dom';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { generateCurriculumAction, CurriculumGeneratorState } from '@/app/actions';
-import { Course } from '@/lib/types';
-import { DocumentReference } from 'firebase/firestore';
+import type { CourseSection } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { DocumentReference } from 'firebase/firestore';
+
 
 type AiCurriculumGeneratorProps = {
-  course: Course;
-  courseRef: DocumentReference;
+  title: string;
+  description: string;
+  onGenerate: (curriculum: CourseSection[]) => Promise<void>;
 };
 
 function SubmitButton() {
@@ -35,13 +36,21 @@ function SubmitButton() {
   );
 }
 
-export function AiCurriculumGenerator({ course, courseRef }: AiCurriculumGeneratorProps) {
+export function AiCurriculumGenerator({ title, description, onGenerate }: AiCurriculumGeneratorProps) {
   const initialState: CurriculumGeneratorState = { message: '', errors: '', curriculum: null };
-  const generateWithCourseRef = generateCurriculumAction.bind(null, courseRef);
-  const [state, dispatch] = useActionState(generateWithCourseRef, initialState);
+  
+  const formAction = async (prevState: CurriculumGeneratorState, formData: FormData) => {
+    // We bind a dummy document reference because the action expects one, but we handle the update manually.
+    const dummyRef = { id: 'dummy', path: 'dummy' } as DocumentReference;
+    const boundAction = generateCurriculumAction.bind(null, dummyRef);
+    const result = await boundAction(prevState, formData);
 
-  // The useDoc hook in the parent will update the UI when the curriculum is saved
-  // No need to handle state.curriculum here directly for UI update
+    if (result.curriculum) {
+        await onGenerate(result.curriculum);
+    }
+    return result;
+  };
+  const [state, dispatch] = useFormState(formAction, initialState);
 
   return (
     <div className="flex flex-col items-center justify-center h-full text-center p-8 bg-slate-50">
@@ -56,8 +65,8 @@ export function AiCurriculumGenerator({ course, courseRef }: AiCurriculumGenerat
       </p>
       
       <form action={dispatch}>
-        <input type="hidden" name="title" value={course.title} />
-        <input type="hidden" name="description" value={course.description} />
+        <input type="hidden" name="title" value={title} />
+        <input type="hidden" name="description" value={description} />
         <SubmitButton />
       </form>
 

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, DocumentReference } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
 import type { Course, CourseUnit } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -46,7 +46,7 @@ export default function EditCoursePage() {
   const { toast } = useToast();
   
   const courseRef = useMemo(
-    () => (firestore && courseId ? doc(firestore, 'courses', courseId) : null),
+    () => (firestore && courseId ? doc(firestore, 'courses', courseId) as DocumentReference<Course> : null),
     [firestore, courseId]
   );
   
@@ -64,34 +64,34 @@ export default function EditCoursePage() {
 
 
   useEffect(() => {
+    // Sync from Firestore to local state only when `course` data arrives and `localCourse` is not yet set.
     if (course && !localCourse) { 
         setLocalCourse(course);
     }
   }, [course, localCourse]);
   
   useEffect(() => {
+    // This effect ensures the `selectedUnit` is always the one from the `localCourse` state.
     if (localCourse) {
-      const findUnit = (unitId: string | undefined) => {
-        if (!unitId) return null;
-        for (const section of localCourse.curriculum || []) {
-          for (const unit of section.units) {
-            if (unit.id === unitId) return unit;
-          }
+        if (!selectedUnit) {
+            // If no unit is selected, select the first one by default
+            const firstUnit = localCourse.curriculum?.[0]?.units?.[0];
+            if (firstUnit) setSelectedUnit(firstUnit);
+            return;
         }
-        return null;
-      };
 
-      let currentSelectedUnit = findUnit(selectedUnit?.id);
+        const unitFromState = localCourse.curriculum
+            .flatMap(s => s.units)
+            .find(u => u.id === selectedUnit.id);
 
-      if (!currentSelectedUnit && localCourse.curriculum?.length > 0 && localCourse.curriculum[0].units.length > 0) {
-        currentSelectedUnit = localCourse.curriculum[0].units[0];
-      }
-      
-      if(JSON.stringify(selectedUnit) !== JSON.stringify(currentSelectedUnit)) {
-         setSelectedUnit(currentSelectedUnit);
-      }
+        if (unitFromState && JSON.stringify(unitFromState) !== JSON.stringify(selectedUnit)) {
+            setSelectedUnit(unitFromState);
+        } else if (!unitFromState) {
+             const firstUnit = localCourse.curriculum?.[0]?.units?.[0];
+             setSelectedUnit(firstUnit || null);
+        }
     }
-  }, [localCourse, selectedUnit]);
+}, [localCourse, selectedUnit]);
 
 
   const handleSetCourse = useCallback((updater: (draft: Course) => void) => {
@@ -123,6 +123,10 @@ export default function EditCoursePage() {
       await updateDoc(courseRef, courseToSave);
       
       clearTimeout(saveTimeout);
+      
+      // IMPORTANT: After saving, the `useDoc` hook will provide the updated `course` data.
+      // `useEffect` will then sync it to `localCourse`, making `hasChanges` false.
+      // We don't need to manually set localCourse here.
       
       toast({
         title: "تم الحفظ بنجاح",
@@ -213,7 +217,15 @@ export default function EditCoursePage() {
             {/* Main Canvas (Right) */}
             <main className="flex-1 overflow-y-auto bg-white">
                 {!hasCurriculum ? (
-                    <AiCurriculumGenerator course={localCourse} courseRef={courseRef} />
+                    <AiCurriculumGenerator 
+                        title={localCourse.title}
+                        description={localCourse.description}
+                        onGenerate={async (curriculum) => {
+                            if (courseRef) {
+                                await updateDoc(courseRef, { curriculum, description: localCourse.description || '' });
+                            }
+                        }}
+                    />
                 ) : selectedUnit ? (
                     <UnitEditor 
                         key={selectedUnit.id}
