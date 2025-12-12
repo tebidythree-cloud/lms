@@ -64,7 +64,7 @@ export default function EditCoursePage() {
 
 
   useEffect(() => {
-    if (course && !localCourse) { // Only set localCourse if it's not already set, to avoid overwriting changes
+    if (course && !localCourse) { 
         setLocalCourse(course);
     }
   }, [course, localCourse]);
@@ -87,9 +87,11 @@ export default function EditCoursePage() {
         currentSelectedUnit = localCourse.curriculum[0].units[0];
       }
       
-      setSelectedUnit(currentSelectedUnit);
+      if(JSON.stringify(selectedUnit) !== JSON.stringify(currentSelectedUnit)) {
+         setSelectedUnit(currentSelectedUnit);
+      }
     }
-  }, [localCourse, selectedUnit?.id]);
+  }, [localCourse, selectedUnit]);
 
 
   const handleSetCourse = useCallback((updater: (draft: Course) => void) => {
@@ -122,9 +124,6 @@ export default function EditCoursePage() {
       
       clearTimeout(saveTimeout);
       
-      // The useDoc hook will provide the new `course` data. We update local state to match.
-      setLocalCourse(prev => ({...prev!, ...courseToSave}));
-      
       toast({
         title: "تم الحفظ بنجاح",
         description: "تم حفظ التغييرات على الدورة.",
@@ -139,7 +138,6 @@ export default function EditCoursePage() {
             description: "لم نتمكن من حفظ التغييرات. يرجى المحاولة مرة أخرى.",
         });
     } finally {
-      // Only set isSaving to false if the timeout hasn't already done it
       if (saveTimeout!) clearTimeout(saveTimeout);
       setIsSaving(false);
     }
@@ -149,21 +147,15 @@ export default function EditCoursePage() {
     handleSetCourse(draft => {
         if (!selectedUnit) return;
         
-        const originalUnit = draft.curriculum
-            .flatMap(s => s.units)
-            .find(u => u.id === selectedUnit.id);
-        
-        if (!originalUnit) return;
-
-        const newUnit = typeof updater === 'function' ? updater(originalUnit as CourseUnit) : updater;
-  
         const section = draft.curriculum.find(s => s.units.some(u => u.id === selectedUnit.id));
-        if(section) {
-            const unitIndex = section.units.findIndex(u => u.id === selectedUnit.id);
-            if(unitIndex > -1) {
-                section.units[unitIndex] = newUnit;
-            }
-        }
+        if(!section) return;
+
+        const unitIndex = section.units.findIndex(u => u.id === selectedUnit.id);
+        if(unitIndex === -1) return;
+
+        const originalUnit = section.units[unitIndex];
+        const newUnit = typeof updater === 'function' ? updater(originalUnit as CourseUnit) : updater;
+        section.units[unitIndex] = newUnit;
     });
   }, [selectedUnit, handleSetCourse]);
   

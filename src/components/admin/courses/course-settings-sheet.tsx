@@ -32,7 +32,7 @@ type CourseSettingsSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   course: Course;
-  onCourseChange: (course: Course) => void; // Changed to simple setter
+  onCourseChange: (course: Course) => void; 
 };
 
 export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange }: CourseSettingsSheetProps) {
@@ -45,7 +45,6 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
   const [internalCourse, setInternalCourse] = useState<Course>(course);
 
   // When the sheet is opened, sync internal state with the course prop.
-  // This happens only once when `open` becomes true.
   useEffect(() => {
     if (open) {
       setInternalCourse(course);
@@ -55,7 +54,10 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
   // When the sheet is about to close, pass the final internal state up.
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      onCourseChange(internalCourse);
+      // Only call the parent's onCourseChange if there are actual changes.
+      if (JSON.stringify(internalCourse) !== JSON.stringify(course)) {
+        onCourseChange(internalCourse);
+      }
     }
     onOpenChange(isOpen);
   };
@@ -73,7 +75,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
         if (typeof field === 'string' && field.startsWith('features.')) {
             const featureKey = field.split('.')[1] as keyof Course['features'];
             if (!draft.features) {
-                draft.features = { aiTutor: false }; // Initialize if not present
+                draft.features = { aiTutor: false, certificate: 'none' }; // Initialize if not present
             }
             (draft.features[featureKey] as any) = value;
         } else {
