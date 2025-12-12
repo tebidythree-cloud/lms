@@ -82,11 +82,12 @@ export default function EditCoursePage({
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const { courseId } = params;
 
   // Data fetching
   const courseRef = useMemo(
-    () => (firestore ? doc(firestore, 'courses', params.courseId) : null),
-    [firestore, params]
+    () => (firestore ? doc(firestore, 'courses', courseId) : null),
+    [firestore, courseId]
   );
   const { data: course, loading: courseLoading } = useDoc<Course>(courseRef);
   const { data: departments, loading: departmentsLoading } =
