@@ -116,55 +116,60 @@ export default function LearnersPage() {
   const handleBulkImport = async (importedUsers: CsvUser[]) => {
     if (!firestore || !departments) return;
 
-    const batch = writeBatch(firestore);
-    const newUsers: User[] = [];
-    const newDepartments: Department[] = [];
-    let createdDeptsCount = 0;
-
-    // Create a mutable copy of existing departments to track newly created ones
-    let currentDepartments = [...departments];
-
-    for (const csvUser of importedUsers) {
-        let departmentId = currentDepartments.find(d => d.name === csvUser.Department)?.id;
-
-        // If department doesn't exist, create it
-        if (!departmentId) {
-            const newDeptData = { name: csvUser.Department, employeeCount: 0, trainingBudget: 0 };
-            const deptRef = doc(collection(firestore, 'departments'));
-            batch.set(deptRef, newDeptData);
-            departmentId = deptRef.id;
-            // Add to our temporary list to avoid creating duplicates in the same batch
-            const newDeptForState = { id: departmentId, ...newDeptData };
-            currentDepartments.push(newDeptForState);
-            newDepartments.push(newDeptForState);
-            createdDeptsCount++;
-        }
-
-        const userRef = doc(collection(firestore, 'users'));
-        const newUser: Omit<User, 'id'> = {
-            name: csvUser['Full Name'],
-            email: csvUser.Email,
-            jobTitle: csvUser['Job Title'],
-            departmentId: departmentId,
-            role: (csvUser.Role || 'learner') as UserRole,
-            status: 'active',
-            points: 0,
-            avatarUrl: `https://i.pravatar.cc/150?u=${csvUser.Email}`
-        };
-        batch.set(userRef, newUser);
-        newUsers.push({ id: userRef.id, ...newUser });
-    }
-
     try {
-        await batch.commit();
-        setUsers(prev => prev ? [...prev, ...newUsers] : newUsers);
-        if (newDepartments.length > 0) {
-           setDepartments(prev => prev ? [...prev, ...newDepartments] : newDepartments);
+        const existingDeptNames = departments.map(d => d.name);
+        const newDeptNames = [...new Set(importedUsers.map(u => u.Department).filter(deptName => !existingDeptNames.includes(deptName)))];
+        
+        const newDepartments: Department[] = [];
+        // Create new departments first
+        for (const deptName of newDeptNames) {
+            const newDeptData = { name: deptName, employeeCount: 0, trainingBudget: 0 };
+            const docRef = await addDoc(collection(firestore, 'departments'), newDeptData);
+            newDepartments.push({ id: docRef.id, ...newDeptData });
         }
+
+        const allDepartments = [...departments, ...newDepartments];
+        if (newDepartments.length > 0) {
+            setDepartments(allDepartments);
+        }
+
+        const batch = writeBatch(firestore);
+        const newUsers: User[] = [];
+
+        importedUsers.forEach(csvUser => {
+            const department = allDepartments.find(d => d.name === csvUser.Department);
+            if (!department || !department.id) return; // Should not happen
+
+            const userRef = doc(collection(firestore, 'users'));
+            const newUser: Omit<User, 'id'> = {
+                name: csvUser['Full Name'],
+                email: csvUser.Email,
+                jobTitle: csvUser['Job Title'],
+                departmentId: department.id,
+                role: (csvUser.Role || 'learner') as UserRole,
+                status: 'active',
+                points: 0,
+                avatarUrl: `https://i.pravatar.cc/150?u=${csvUser.Email}`
+            };
+            batch.set(userRef, newUser);
+            newUsers.push({ id: userRef.id, ...newUser });
+        });
+
+        await batch.commit();
+
+        // After commit, the IDs in `newUsers` are just placeholders.
+        // We will refetch from the collection to get the final state,
+        // but for immediate UI update, we can add them without real IDs.
+        // A better approach would be to refetch, but this is a quick UI update.
+        // For now, we will add the users to the state with placeholder IDs and let the onSnapshot update it
+        setUsers(prev => (prev ? [...prev, ...newUsers.map(u => ({...u, id: Math.random().toString()}))] : newUsers));
+
+
         toast({
             title: 'نجاح الاستيراد',
-            description: `تم استيراد ${newUsers.length} متعلم بنجاح. ${createdDeptsCount > 0 ? `وتم إنشاء ${createdDeptsCount} قسم جديد.` : ''}`
+            description: `تم استيراد ${newUsers.length} متعلم بنجاح. ${newDepartments.length > 0 ? `وتم إنشاء ${newDepartments.length} قسم جديد.` : ''}`
         });
+
     } catch (error) {
         console.error("Error during bulk import: ", error);
         toast({
@@ -298,3 +303,5 @@ export default function LearnersPage() {
     </Tabs>
   );
 }
+
+    
