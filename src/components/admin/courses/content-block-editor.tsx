@@ -1,10 +1,11 @@
 'use client';
 
+import React, { useState, useRef, useEffect } from 'react';
 import type { ContentBlock, HeadingBlock, ImageBlock, QuizBlock, TextBlock, VideoBlock, FileBlock } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Trash2, UploadCloud, File as FileIcon } from 'lucide-react';
+import { Trash2, UploadCloud, File as FileIcon, Heading1, Heading2, Pilcrow, Bold, List } from 'lucide-react';
 import { QuizQuestionEditor } from './quiz-question-editor';
 import { PlusCircle } from 'lucide-react';
 import Image from 'next/image';
@@ -21,15 +22,71 @@ const commonDeleteButton = (onDelete: () => void) => (
     </Button>
 );
 
+const FloatingToolbar = ({ editorRef, onFormat }: { editorRef: React.RefObject<HTMLDivElement>, onFormat: (command: string, value?: string) => void }) => {
+    const [position, setPosition] = useState({ top: 0, left: 0, opacity: 0 });
+
+    useEffect(() => {
+        const handleSelection = () => {
+            const selection = window.getSelection();
+            if (!selection || selection.isCollapsed || !editorRef.current) {
+                setPosition(pos => ({ ...pos, opacity: 0 }));
+                return;
+            }
+
+            const range = selection.getRangeAt(0);
+            const rect = range.getBoundingClientRect();
+            const editorRect = editorRef.current.getBoundingClientRect();
+
+            setPosition({
+                top: rect.top - editorRect.top - 40, // position above selection
+                left: rect.left - editorRect.left + rect.width / 2,
+                opacity: 1
+            });
+        };
+
+        document.addEventListener('selectionchange', handleSelection);
+        return () => document.removeEventListener('selectionchange', handleSelection);
+    }, [editorRef]);
+
+    return (
+        <div 
+            className="absolute z-10 -translate-x-1/2 bg-slate-800 text-white rounded-md shadow-lg p-1 flex gap-1 transition-opacity" 
+            style={{ top: position.top, left: position.left, opacity: position.opacity }}
+            onMouseDown={(e) => e.preventDefault()} // Prevent losing selection
+        >
+            <Button variant="ghost" size="icon" className="text-white hover:bg-slate-700" onClick={() => onFormat('formatBlock', 'h1')}><Heading1 className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="text-white hover:bg-slate-700" onClick={() => onFormat('formatBlock', 'h2')}><Heading2 className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="text-white hover:bg-slate-700" onClick={() => onFormat('formatBlock', 'p')}><Pilcrow className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="text-white hover:bg-slate-700" onClick={() => onFormat('bold')}><Bold className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="text-white hover:bg-slate-700" onClick={() => onFormat('insertUnorderedList')}><List className="h-4 w-4" /></Button>
+        </div>
+    );
+}
+
 const TextBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<TextBlock>) => {
+    const editorRef = useRef<HTMLDivElement>(null);
+
+    const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
+        onChange({ ...block, content: e.currentTarget.innerHTML });
+    };
+
+    const handleFormat = (command: string, value?: string) => {
+        document.execCommand(command, false, value);
+        if (editorRef.current) {
+            onChange({ ...block, content: editorRef.current.innerHTML });
+        }
+    };
+
     return (
         <div className="relative group">
-            <Textarea
-                value={block.content}
-                onChange={(e) => onChange({ ...block, content: e.target.value })}
-                placeholder="اكتب هنا..."
-                className="w-full border-none focus-visible:ring-0 p-0 text-base resize-none overflow-hidden bg-transparent"
-                rows={block.content.split('\n').length || 1}
+             <FloatingToolbar editorRef={editorRef} onFormat={handleFormat} />
+            <div
+                ref={editorRef}
+                contentEditable
+                suppressContentEditableWarning
+                onInput={handleInput}
+                dangerouslySetInnerHTML={{ __html: block.content }}
+                className="w-full border-none focus-visible:ring-0 p-0 text-base resize-none overflow-hidden bg-transparent outline-none prose prose-sm max-w-none"
             />
             {commonDeleteButton(onDelete)}
         </div>
@@ -245,5 +302,3 @@ export function ContentBlockEditor({ block, onChange, onDelete }: BlockEditorPro
             return <div className="text-destructive">كتلة محتوى غير معروفة</div>;
     }
 }
-
-    
