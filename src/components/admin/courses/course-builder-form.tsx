@@ -145,10 +145,13 @@ export function CourseBuilderForm({
 
   const handleSubmit = async (values: CourseFormValues) => {
     setIsSaving(true);
-    // This is to satisfy the type. enrolledUsers is not part of the form.
-    const courseData = { ...values, enrolledUsers: initialData?.enrolledUsers || 0 };
-    await onSave(courseData);
-    setIsSaving(false);
+    try {
+      // This is to satisfy the type. enrolledUsers is not part of the form.
+      const courseData = { ...values, enrolledUsers: initialData?.enrolledUsers || 0 };
+      await onSave(courseData);
+    } finally {
+      setIsSaving(false);
+    }
   };
   
   const departmentOptions = departments.map(d => ({ value: d.id!, label: d.name }));
