@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import {
@@ -26,12 +27,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { updateDoc, DocumentReference } from 'firebase/firestore';
 import { UnitTypePicker } from './unit-type-picker';
-import { UnitEditorSheet } from './unit-editor-sheet';
 
 interface CurriculumBuilderProps {
   course: Course;
   courseRef: DocumentReference;
   setCourse: React.Dispatch<React.SetStateAction<Course | null>>;
+  onSelectUnit: (unit: CourseUnit) => void;
+  selectedUnitId?: string | null;
 }
 
 const unitIcons: { [key in CourseUnitType]: React.ElementType } = {
@@ -45,6 +47,8 @@ export function CurriculumBuilder({
   course,
   courseRef,
   setCourse,
+  onSelectUnit,
+  selectedUnitId,
 }: CurriculumBuilderProps) {
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [tempSectionTitle, setTempSectionTitle] = useState('');
@@ -52,7 +56,6 @@ export function CurriculumBuilder({
   const [activeSectionForUnit, setActiveSectionForUnit] = useState<
     string | null
   >(null);
-  const [editingUnit, setEditingUnit] = useState<CourseUnit | null>(null);
 
   const handleAddSection = async () => {
     const newSection: CourseSection = {
@@ -116,20 +119,7 @@ export function CurriculumBuilder({
     await updateDoc(courseRef, { curriculum: updatedCurriculum });
     setCourse({ ...course, curriculum: updatedCurriculum });
     setIsUnitPickerOpen(false);
-    setEditingUnit(newUnit); // Open editor for the new unit
-  };
-
-  const handleUnitUpdate = async (updatedUnit: CourseUnit) => {
-    const updatedCurriculum = course.curriculum.map(section => ({
-        ...section,
-        units: section.units.map(unit =>
-            unit.id === updatedUnit.id ? { ...updatedUnit, isDraft: false } : unit
-        )
-    }));
-
-    await updateDoc(courseRef, { curriculum: updatedCurriculum });
-    setCourse({ ...course, curriculum: updatedCurriculum });
-    setEditingUnit(null);
+    onSelectUnit(newUnit); // Select the new unit for editing
   };
 
   const deleteSection = async (sectionId: string) => {
@@ -150,15 +140,16 @@ export function CurriculumBuilder({
   const defaultOpenValue = course.curriculum?.map(s => s.id) || [];
 
   return (
-    <div className="space-y-6" dir="rtl">
-      <Accordion type="multiple" defaultValue={defaultOpenValue} className="w-full">
+    <div className="space-y-4" dir="rtl">
+      <h2 className="text-xl font-bold mb-4">منهج الدورة</h2>
+      <Accordion type="multiple" defaultValue={defaultOpenValue} className="w-full space-y-4">
         {(course.curriculum || []).map((section, index) => (
           <AccordionItem
             key={section.id}
             value={section.id}
-            className="mb-4 rounded-2xl border bg-card p-4 shadow-sm"
+            className="rounded-xl border bg-card p-0 shadow-sm overflow-hidden"
           >
-            <div className="flex items-center gap-2 group">
+            <div className="flex items-center gap-2 group p-4">
               <GripVertical className="h-5 w-5 text-muted-foreground/50 cursor-grab" />
               <AccordionTrigger className="p-0 flex-1 text-lg font-semibold hover:no-underline">
                 {editingSection === section.id ? (
@@ -189,34 +180,31 @@ export function CurriculumBuilder({
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
-            <AccordionContent className="pt-4 pr-8 border-r mr-2 border-dashed">
-              <div className="space-y-3">
+            <AccordionContent className="pb-4 pr-10 pl-4 border-r mr-6 border-dashed">
+              <div className="space-y-2">
                 {section.units.map((unit) => {
                   const Icon = unitIcons[unit.type];
                   return (
                     <div
                       key={unit.id}
-                      className="flex items-center gap-3 group p-2 rounded-lg hover:bg-muted cursor-pointer"
-                      onClick={() => setEditingUnit(unit)}
+                      className={`flex items-center gap-3 group p-3 rounded-lg cursor-pointer transition-colors ${selectedUnitId === unit.id ? 'bg-primary/10' : 'hover:bg-muted'}`}
+                      onClick={() => onSelectUnit(unit)}
                     >
                       <GripVertical className="h-5 w-5 text-muted-foreground/30 cursor-grab" />
                       <Icon className={`h-5 w-5 shrink-0 ${unit.isDraft ? 'text-muted-foreground' : 'text-primary'}`} />
                       <span className={`flex-1 ${unit.isDraft ? 'text-muted-foreground' : ''}`}>{unit.title}</span>
-                       <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={(e) => { e.stopPropagation(); setEditingUnit(unit)}}>
-                          <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); deleteUnit(unit.id)}}>
+                       <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); deleteUnit(unit.id)}}>
                           <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   );
                 })}
               </div>
-              <div className="pr-6 mt-4">
+              <div className="mt-4">
                  <Button
                   variant="ghost"
                   onClick={() => openUnitPicker(section.id)}
-                  className="text-primary hover:text-primary"
+                  className="text-primary hover:text-primary w-full justify-start"
                 >
                   <PlusCircle className="ml-2 h-4 w-4" />
                   إضافة وحدة
@@ -227,21 +215,16 @@ export function CurriculumBuilder({
         ))}
       </Accordion>
 
-      <div className="text-center">
-        <Button onClick={handleAddSection}>
+      <div className="text-center pt-4">
+        <Button onClick={handleAddSection} variant="outline" className="w-full">
           <PlusCircle className="ml-2 h-4 w-4" />
-          إضافة قسم
+          إضافة قسم جديد
         </Button>
       </div>
       <UnitTypePicker
         open={isUnitPickerOpen}
         onOpenChange={setIsUnitPickerOpen}
         onSelect={handleUnitTypeSelect}
-      />
-      <UnitEditorSheet
-        unit={editingUnit}
-        onOpenChange={() => setEditingUnit(null)}
-        onSave={handleUnitUpdate}
       />
     </div>
   );

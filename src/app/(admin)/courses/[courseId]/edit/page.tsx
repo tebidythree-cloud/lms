@@ -4,13 +4,14 @@
 import React, { use, useMemo, useState, useEffect } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
-import type { Course } from '@/lib/types';
+import type { Course, CourseUnit } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Eye, Settings } from 'lucide-react';
+import { Loader2, Eye, Settings, ArrowRight, Video, FileText, MapPin } from 'lucide-react';
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CurriculumBuilder } from '@/components/admin/courses/curriculum-builder';
+import { UnitEditorSheet } from '@/components/admin/courses/unit-editor-sheet'; // We'll adapt this
 
 function StudioLoadingSkeleton() {
     return (
@@ -32,7 +33,72 @@ function StudioLoadingSkeleton() {
         </div>
       </div>
     );
-  }
+}
+
+function UnitEditor({ unit, onSave }: { unit: CourseUnit, onSave: (unit: CourseUnit) => void }) {
+    // This component will now live inside the main canvas
+    // It's a simplified version of the old UnitEditorSheet logic
+    const [editedUnit, setEditedUnit] = useState(unit);
+
+    useEffect(() => {
+        setEditedUnit(unit);
+    }, [unit]);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setEditedUnit(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleSave = () => {
+        onSave(editedUnit);
+    };
+
+    const UnitIcon = {
+        video: Video,
+        article: FileText,
+        'in-person': MapPin,
+        quiz: FileText, // Placeholder
+    }[unit.type];
+
+    return (
+        <div className="p-8 h-full overflow-y-auto">
+            <div className="flex items-center gap-3 mb-6">
+                <div className="p-2 bg-primary/10 rounded-md">
+                    <UnitIcon className="h-6 w-6 text-primary" />
+                </div>
+                <h2 className="text-2xl font-bold">تحرير الوحدة</h2>
+            </div>
+            
+            <div className="space-y-6 max-w-2xl">
+                <div className="space-y-2">
+                    <label className="text-sm font-medium">عنوان الوحدة</label>
+                    <Input name="title" value={editedUnit.title} onChange={handleInputChange} className="text-lg"/>
+                </div>
+
+                {unit.type === 'article' && (
+                     <div className="space-y-2">
+                        <label className="text-sm font-medium">المحتوى</label>
+                        <Textarea name="content" value={editedUnit.content || ''} onChange={handleInputChange} rows={15} />
+                    </div>
+                )}
+                {unit.type === 'video' && (
+                     <div className="space-y-2">
+                        <label className="text-sm font-medium">رابط الفيديو</label>
+                        <Input name="url" value={editedUnit.url || ''} onChange={handleInputChange} placeholder="https://youtube.com/..." />
+                    </div>
+                )}
+                 {unit.type === 'in-person' && (
+                     <div className="space-y-2">
+                        <label className="text-sm font-medium">الموقع</label>
+                        <Input name="location" value={editedUnit.location || ''} onChange={handleInputChange} placeholder="قاعة الاجتماعات الرئيسية" />
+                    </div>
+                )}
+
+                <Button onClick={handleSave}>حفظ التغييرات</Button>
+            </div>
+        </div>
+    );
+}
 
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
   const { courseId } = use(params);
@@ -48,10 +114,16 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
   const [title, setTitle] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [selectedUnit, setSelectedUnit] = useState<CourseUnit | null>(null);
 
   useEffect(() => {
     if (course) {
       setTitle(course.title);
+      // If a unit was selected, find its latest version in the updated course
+      if (selectedUnit) {
+          const newUnitVersion = course.curriculum?.flatMap(s => s.units).find(u => u.id === selectedUnit.id);
+          setSelectedUnit(newUnitVersion || null);
+      }
     }
   }, [course]);
 
@@ -72,6 +144,20 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
     }
   };
   
+  const handleUnitUpdate = async (updatedUnit: CourseUnit) => {
+    if (!course || !courseRef) return;
+    const updatedCurriculum = course.curriculum.map(section => ({
+        ...section,
+        units: section.units.map(unit =>
+            unit.id === updatedUnit.id ? { ...updatedUnit, isDraft: false } : unit
+        )
+    }));
+
+    await updateDoc(courseRef, { curriculum: updatedCurriculum });
+    // Firestore listener will update the course state, which will update the editor
+    setCourse(prev => prev ? ({ ...prev, curriculum: updatedCurriculum }) : null);
+  };
+
   if (courseLoading) {
     return <StudioLoadingSkeleton />;
   }
@@ -111,14 +197,38 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
             </div>
         </header>
 
-        {/* Main Canvas */}
-        <main className="flex-1 p-6 overflow-auto">
-            <div className="max-w-4xl mx-auto">
-                <CurriculumBuilder course={course} courseRef={courseRef!} setCourse={setCourse} />
-            </div>
-        </main>
+        {/* Main Two-Column Layout */}
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_400px] overflow-hidden">
+            {/* Main Canvas */}
+            <main className="flex-1 overflow-y-auto bg-white">
+                {selectedUnit ? (
+                    <UnitEditor unit={selectedUnit} onSave={handleUnitUpdate} />
+                ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-center p-8">
+                        <div className="p-4 bg-muted rounded-full mb-4">
+                            <ArrowRight className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <h3 className="text-xl font-semibold">ابدأ التحرير</h3>
+                        <p className="text-muted-foreground max-w-xs">
+                            حدد وحدة من المنهج الدراسي على اليمين لبدء إضافة المحتوى أو تحريره.
+                        </p>
+                    </div>
+                )}
+            </main>
+
+            {/* Curriculum Sidebar */}
+            <aside className="border-r bg-background p-6 overflow-y-auto">
+                 <CurriculumBuilder
+                    course={course}
+                    courseRef={courseRef}
+                    setCourse={setCourse}
+                    onSelectUnit={setSelectedUnit}
+                    selectedUnitId={selectedUnit?.id}
+                />
+            </aside>
+        </div>
         
-        {/* Settings Sheet */}
+        {/* Settings Sheet (remains a sheet) */}
         <CourseSettingsSheet
             open={isSettingsOpen}
             onOpenChange={setIsSettingsOpen}
