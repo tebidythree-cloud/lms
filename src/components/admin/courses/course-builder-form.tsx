@@ -42,6 +42,7 @@ import { Loader2, Save, Image as ImageIcon } from 'lucide-react';
 import type { Course, Department } from '@/lib/types';
 import { MultiSelect } from '@/components/ui/multi-select';
 import React from 'react';
+import Image from 'next/image';
 
 const formSchema = z.object({
   title: z.string().min(3, 'العنوان مطلوب ويجب أن يكون 3 أحرف على الأقل.'),
@@ -102,6 +103,22 @@ export function CourseBuilderForm({
     name: 'assignedTo',
   });
 
+  const imageUrl = useWatch({
+    control: form.control,
+    name: 'imageUrl',
+  });
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        form.setValue('imageUrl', reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (values: CourseFormValues) => {
     setIsSaving(true);
     // This is to satisfy the type. enrolledUsers is not part of the form.
@@ -146,13 +163,17 @@ export function CourseBuilderForm({
               </CardHeader>
               <CardContent className="space-y-6 text-right">
                  <div className="flex items-center gap-6">
-                    <div className="w-48 h-32 flex-shrink-0 bg-muted rounded-lg flex items-center justify-center">
-                        <ImageIcon className="w-12 h-12 text-muted-foreground" />
+                    <div className="w-48 h-32 flex-shrink-0 bg-muted rounded-lg flex items-center justify-center relative overflow-hidden">
+                       {imageUrl ? (
+                           <Image src={imageUrl} alt="معاينة الصورة المصغرة" layout="fill" objectFit="cover" />
+                       ) : (
+                           <ImageIcon className="w-12 h-12 text-muted-foreground" />
+                       )}
                     </div>
                     <div className="flex-grow space-y-2">
                         <Label>صورة الدورة المصغرة</Label>
-                        <Input type="file" disabled />
-                        <p className="text-xs text-muted-foreground">هذه الميزة قيد التطوير. سيتم استخدام صورة عشوائية حاليًا.</p>
+                        <Input type="file" accept="image/*" onChange={handleImageChange} />
+                        <p className="text-xs text-muted-foreground">اختر صورة لتمثيل دورتك التدريبية.</p>
                     </div>
                 </div>
                 <FormField
@@ -246,6 +267,7 @@ export function CourseBuilderForm({
                         <Switch
                           checked={field.value === 'published'}
                           onCheckedChange={(checked) => field.onChange(checked ? 'published' : 'draft')}
+                          dir='ltr'
                         />
                       </FormControl>
                     </FormItem>
@@ -257,6 +279,7 @@ export function CourseBuilderForm({
                     name="assignedTo"
                     render={({ field }) => (
                         <RadioGroup
+                        dir='rtl'
                         defaultValue={Array.isArray(field.value) ? 'specific' : 'all'}
                         onValueChange={(value) => {
                             if (value === 'all') {
@@ -317,7 +340,7 @@ export function CourseBuilderForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>شهادة الإكمال</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} dir='rtl'>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="اختر قالب شهادة" />
@@ -351,6 +374,7 @@ export function CourseBuilderForm({
                         <Switch
                           checked={field.value}
                           onCheckedChange={field.onChange}
+                          dir='ltr'
                         />
                       </FormControl>
                     </FormItem>
