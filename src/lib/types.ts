@@ -58,7 +58,7 @@ export type Course = {
   assignedTo: 'all' | string[]; // 'all' or array of department IDs
   features: {
     aiTutor: boolean;
-    certificate: string; // e.g., 'standard', 'gold', 'none'
+    certificate?: string; // e.g., 'standard', 'gold', 'none'
   };
   enrolledUsers: number;
   curriculum: CourseSection[];
