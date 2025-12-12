@@ -9,11 +9,11 @@ export default function AdminLayout({
 }) {
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-background">
+      <div className="flex min-h-screen w-full bg-slate-50">
         <AppSidebar />
         <div className="flex flex-1 flex-col">
             <AppHeader />
-            <main className="flex-1 p-4 sm:px-6 sm:py-4">
+            <main className="flex-1 overflow-hidden">
                 {children}
             </main>
         </div>

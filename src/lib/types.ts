@@ -1,5 +1,3 @@
-
-
 export type UserRole = 'admin' | 'learner';
 
 export type User = {
@@ -98,5 +96,3 @@ export type TrainingTarget = {
   totalEmployees: number;
   trainedCount: number;
 };
-
-    
