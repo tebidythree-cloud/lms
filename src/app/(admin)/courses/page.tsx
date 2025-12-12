@@ -20,6 +20,7 @@ import type { Course } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 function CourseCardSkeleton() {
   return (
@@ -84,11 +85,7 @@ function CourseCard({ course }: { course: Course }) {
             <Users className="w-4 h-4" />
             <span>{course.enrolledUsers || 0} متعلم</span>
         </div>
-         <Button variant="outline" size="sm" asChild>
-             <Link href={`/courses/${course.id}/edit`}>
-                إدارة
-             </Link>
-        </Button>
+        {/* The "Manage" button has been removed as requested */}
       </CardFooter>
     </Card>
   );
@@ -97,7 +94,7 @@ function CourseCard({ course }: { course: Course }) {
 
 export default function CoursesPage() {
   const firestore = useFirestore();
-  const router = useRouter();
+  const { toast } = useToast();
   const { data: courses, loading } = useCollection<Course>(firestore ? collection(firestore, 'courses') : null);
   const [isCreating, setIsCreating] = useState(false);
 
@@ -126,12 +123,22 @@ export default function CoursesPage() {
         collection(firestore, 'courses'),
         newCourseData
       );
-      router.push(`/courses/${docRef.id}/edit`);
+      toast({
+        title: 'تم إنشاء الدورة بنجاح',
+        description: `تم إنشاء دورة "${newCourseData.title}" وهي جاهزة للتعديل.`,
+      });
+      // Navigation to the edit page is disabled as per the new instructions.
+      // The user will remain on the course list page.
     } catch (error) {
       console.error('Error creating new draft course:', error);
+      toast({
+        variant: 'destructive',
+        title: 'خطأ',
+        description: 'لم نتمكن من إنشاء الدورة الجديدة.',
+      });
+    } finally {
       setIsCreating(false);
     }
-    // No finally block needed here as we only want to stop loading on error, success will navigate away.
   };
   
   return (
