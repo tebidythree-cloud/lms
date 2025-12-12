@@ -86,7 +86,7 @@ export default function EditCoursePage({
   // Data fetching
   const courseRef = useMemo(
     () => (firestore ? doc(firestore, 'courses', params.courseId) : null),
-    [firestore, params.courseId]
+    [firestore, params]
   );
   const { data: course, loading: courseLoading } = useDoc<Course>(courseRef);
   const { data: departments, loading: departmentsLoading } =
