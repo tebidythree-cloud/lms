@@ -35,7 +35,7 @@ type CourseSettingsSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   course: Course;
-  onCourseChange: (updatedCourse: Course) => void;
+  onCourseChange: (updater: (prevCourse: Course) => Course) => void;
 };
 
 const courseSettingsSchema = z.object({
@@ -60,55 +60,43 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
   const {
     control,
     reset,
-    getValues,
     watch,
-    formState: { isDirty, dirtyFields },
   } = useForm<CourseSettingsFormValues>({
     resolver: zodResolver(courseSettingsSchema),
-    defaultValues: {
-        description: course.description || '',
-        imageUrl: course.imageUrl || '',
-        imageHint: course.imageHint || '',
-        type: course.type || 'online',
-        assignedTo: course.assignedTo || 'all',
-        features: {
-          aiTutor: course.features?.aiTutor || false,
-        },
-      },
   });
   
   useEffect(() => {
-    reset({
-      description: course.description || '',
-      imageUrl: course.imageUrl || '',
-      imageHint: course.imageHint || '',
-      type: course.type || 'online',
-      assignedTo: course.assignedTo || 'all',
-      features: {
-        aiTutor: course.features?.aiTutor || false,
-      },
-    });
+    if (course) {
+        reset({
+            description: course.description || '',
+            imageUrl: course.imageUrl || '',
+            imageHint: course.imageHint || '',
+            type: course.type || 'online',
+            assignedTo: course.assignedTo || 'all',
+            features: {
+            aiTutor: course.features?.aiTutor || false,
+            },
+        });
+    }
   }, [course, open, reset]);
 
   useEffect(() => {
-    const subscription = watch((value, { name, type }) => {
-        if(type === 'change' && isDirty) {
-            onCourseChange({ ...course, ...value, features: { aiTutor: value.features?.aiTutor || false } });
-        }
+    const subscription = watch((value) => {
+        onCourseChange(prev => ({
+            ...prev,
+            ...value,
+            features: { aiTutor: value.features?.aiTutor ?? prev.features.aiTutor },
+        }));
     });
     return () => subscription.unsubscribe();
-  }, [watch, onCourseChange, course, isDirty]);
+  }, [watch, onCourseChange]);
 
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const blobUrl = URL.createObjectURL(file);
-        onCourseChange({ ...course, imageUrl: blobUrl });
-      };
-      reader.readAsDataURL(file);
+      const blobUrl = URL.createObjectURL(file);
+      onCourseChange(prev => ({ ...prev, imageUrl: blobUrl }));
     }
   };
 
