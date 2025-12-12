@@ -21,17 +21,22 @@ export function QuizQuestionEditor({
 }) {
     const [localQuestion, setLocalQuestion] = useState(question);
 
+    // Sync parent state whenever local state changes
+    useEffect(() => {
+        // Compare to avoid infinite loops
+        if (JSON.stringify(localQuestion) !== JSON.stringify(question)) {
+            const timer = setTimeout(() => {
+                onQuestionChange(localQuestion);
+            }, 500); // Debounce to avoid rapid-fire updates
+            return () => clearTimeout(timer);
+        }
+    }, [localQuestion, onQuestionChange, question]);
+
+    // Update local state if the prop changes from parent
     useEffect(() => {
         setLocalQuestion(question);
     }, [question]);
 
-    const handleBlur = () => {
-        // Only call the expensive onQuestionChange when the entire component loses focus
-        if(JSON.stringify(localQuestion) !== JSON.stringify(question)) {
-            onQuestionChange(localQuestion);
-        }
-    };
-    
     const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setLocalQuestion({ ...localQuestion, text: e.target.value });
     };
@@ -50,17 +55,20 @@ export function QuizQuestionEditor({
     const addOption = () => {
         if (localQuestion.options.length >= 4) return;
         const newOption: QuizOption = { id: `opt_${Date.now()}`, text: '' };
-        setLocalQuestion({ ...localQuestion, options: [...localQuestion.options, newOption] });
+        const updatedOptions = [...localQuestion.options, newOption];
+        setLocalQuestion({ ...localQuestion, options: updatedOptions });
     };
 
     const deleteOption = (optionId: string) => {
         if (localQuestion.options.length <= 2) return; // Must have at least 2 options
         const updatedOptions = localQuestion.options.filter(opt => opt.id !== optionId);
-        setLocalQuestion({ ...localQuestion, options: updatedOptions });
+        // If the deleted option was the correct one, reset it
+        const newCorrectOptionId = localQuestion.correctOptionId === optionId ? '' : localQuestion.correctOptionId;
+        setLocalQuestion({ ...localQuestion, options: updatedOptions, correctOptionId: newCorrectOptionId });
     };
 
     return (
-        <Card className="bg-muted/50" onBlur={handleBlur}>
+        <Card className="bg-muted/50">
             <CardContent className="p-4 space-y-4">
                 <div className="flex items-center gap-2">
                     <Input 
