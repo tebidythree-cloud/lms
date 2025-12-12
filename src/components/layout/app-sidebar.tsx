@@ -45,7 +45,7 @@ export default function AppSidebar() {
                 asChild
                 tooltip={item.label}
                 isActive={pathname.startsWith(item.href)}
-                className="data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+                className="data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground"
               >
                 <Link href={item.href}>
                   <item.icon />
@@ -59,7 +59,9 @@ export default function AppSidebar() {
       <SidebarFooter className="border-t">
         <SidebarMenu>
           <SidebarMenuItem>
-             <SidebarMenuButton asChild tooltip="الإعدادات" isActive={pathname.startsWith('/settings')}>
+             <SidebarMenuButton asChild tooltip="الإعدادات" isActive={pathname.startsWith('/settings')}
+              className="data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground"
+             >
                 <Link href="/settings">
                   <Settings />
                   <span className="text-base">الإعدادات</span>
