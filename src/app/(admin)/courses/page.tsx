@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -14,7 +15,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useCollection, useFirestore } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import type { Course } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
@@ -104,7 +105,7 @@ export default function CoursesPage() {
     if (!firestore) return;
     setIsCreating(true);
     try {
-      const newCourseData: Omit<Course, 'id'> = {
+      const newCourseData = {
         title: 'دورة جديدة بدون عنوان',
         description: 'ابدأ في إضافة وصف لدورتك.',
         category: 'عام',
@@ -119,6 +120,7 @@ export default function CoursesPage() {
         },
         enrolledUsers: 0,
         curriculum: [],
+        createdAt: serverTimestamp(),
       };
       const docRef = await addDoc(
         collection(firestore, 'courses'),
@@ -127,9 +129,9 @@ export default function CoursesPage() {
       router.push(`/courses/${docRef.id}/edit`);
     } catch (error) {
       console.error('Error creating new draft course:', error);
-    } finally {
       setIsCreating(false);
     }
+    // No finally block needed here as we only want to stop loading on error, success will navigate away.
   };
   
   return (

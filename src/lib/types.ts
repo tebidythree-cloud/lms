@@ -61,6 +61,7 @@ export type Course = {
   };
   enrolledUsers: number;
   curriculum: CourseSection[];
+  createdAt?: any; // To accommodate serverTimestamp
 };
 
 export type LearningPath = {
