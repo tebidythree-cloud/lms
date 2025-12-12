@@ -76,22 +76,107 @@
     },
     "CourseUnit": {
       "title": "Course Unit",
-      "description": "A single lesson or activity within a course section.",
+      "description": "A single lesson or activity within a course section, composed of content blocks.",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
-        "type": { "type": "string", "enum": ["video", "article", "in-person"] },
-        "duration": { "type": "number", "description": "Duration in minutes for video." },
-        "url": { "type": "string", "format": "uri", "description": "URL for video content." },
-        "content": { "type": "string", "description": "Rich text content for articles." },
-        "location": { "type": "string", "description": "Location for in-person sessions." },
-        "instructor": { "type": "string" },
-        "startTime": { "type": "string", "format": "date-time" },
-        "endTime": { "type": "string", "format": "date-time" },
-        "capacity": { "type": "number" }
+        "isDraft": { "type": "boolean" },
+        "blocks": {
+          "type": "array",
+          "items": { "$ref": "#/entities/ContentBlock" }
+        }
       },
-      "required": ["id", "title", "type"]
+      "required": ["id", "title", "isDraft", "blocks"]
+    },
+    "ContentBlock": {
+      "title": "Content Block",
+      "description": "A generic content block.",
+      "oneOf": [
+        { "$ref": "#/entities/TextBlock" },
+        { "$ref": "#/entities/HeadingBlock" },
+        { "$ref": "#/entities/VideoBlock" },
+        { "$ref": "#/entities/ImageBlock" },
+        { "$ref": "#/entities/QuizBlock" }
+      ]
+    },
+    "TextBlock": {
+      "title": "Text Block",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "text" },
+        "content": { "type": "string" }
+      },
+      "required": ["id", "type", "content"]
+    },
+     "HeadingBlock": {
+      "title": "Heading Block",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "heading" },
+        "content": { "type": "string" },
+        "level": { "type": "number", "enum": [1, 2, 3] }
+      },
+      "required": ["id", "type", "content", "level"]
+    },
+    "VideoBlock": {
+      "title": "Video Block",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "video" },
+        "url": { "type": "string", "format": "uri" }
+      },
+      "required": ["id", "type", "url"]
+    },
+    "ImageBlock": {
+      "title": "Image Block",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "image" },
+        "url": { "type": "string", "format": "uri" },
+        "caption": { "type": "string" }
+      },
+      "required": ["id", "type", "url"]
+    },
+    "QuizBlock": {
+      "title": "Quiz Block",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "quiz" },
+        "questions": {
+          "type": "array",
+          "items": { "$ref": "#/entities/QuizQuestion" }
+        }
+      },
+      "required": ["id", "type", "questions"]
+    },
+    "QuizQuestion": {
+      "title": "Quiz Question",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string" },
+        "options": {
+          "type": "array",
+          "items": { "$ref": "#/entities/QuizOption" }
+        },
+        "correctOptionId": { "type": "string" }
+      },
+      "required": ["id", "text", "options", "correctOptionId"]
+    },
+    "QuizOption": {
+      "title": "Quiz Option",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string" }
+      },
+      "required": ["id", "text"]
     }
   },
   "auth": {
@@ -112,5 +197,3 @@
     }
   }
 }
-
-    

@@ -19,7 +19,36 @@ export type Department = {
     trainingBudget: number;
 };
 
-export type CourseUnitType = 'video' | 'article' | 'in-person' | 'quiz';
+// --- Block-based Content Types ---
+
+export type BlockType = 'heading' | 'text' | 'video' | 'image' | 'quiz';
+
+export interface BaseBlock {
+  id: string;
+  type: BlockType;
+}
+
+export interface TextBlock extends BaseBlock {
+  type: 'text';
+  content: string;
+}
+
+export interface HeadingBlock extends BaseBlock {
+    type: 'heading';
+    content: string;
+    level: 1 | 2 | 3;
+}
+
+export interface VideoBlock extends BaseBlock {
+    type: 'video';
+    url: string;
+}
+
+export interface ImageBlock extends BaseBlock {
+    type: 'image';
+    url: string;
+    caption: string;
+}
 
 export type QuizOption = { 
   id: string; 
@@ -33,26 +62,19 @@ export type QuizQuestion = {
   correctOptionId: string;
 };
 
+export interface QuizBlock extends BaseBlock {
+    type: 'quiz';
+    questions: QuizQuestion[];
+}
+
+export type ContentBlock = TextBlock | HeadingBlock | VideoBlock | ImageBlock | QuizBlock;
+
 
 export type CourseUnit = {
   id: string;
   title: string;
-  type: CourseUnitType;
   isDraft: boolean;
-  isGenerated?: boolean;
-  // Video-specific
-  duration?: number; // in minutes
-  url?: string;
-  // Article-specific
-  content?: string;
-  // In-person specific
-  location?: string;
-  instructor?: string;
-  startTime?: any; // Allow serverTimestamp
-  endTime?: any; // Allow serverTimestamp
-  capacity?: number;
-  // Quiz-specific
-  questions?: QuizQuestion[];
+  blocks: ContentBlock[];
 };
 
 export type CourseSection = {
