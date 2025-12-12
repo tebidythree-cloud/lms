@@ -173,7 +173,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
             </main>
 
             {/* Curriculum Sidebar (Right) */}
-            <aside className="border-l bg-background p-6 overflow-y-auto">
+            <aside className="border-r bg-background p-6 overflow-y-auto">
                  <CurriculumBuilder
                     course={course}
                     courseRef={courseRef}
