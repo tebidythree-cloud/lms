@@ -52,7 +52,7 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
     }[unit.type];
 
     return (
-        <div className="p-8 h-full overflow-y-auto" key={unit.id}>
+        <div className="p-8 h-full overflow-y-auto">
             <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 bg-primary/10 rounded-md">
                     <UnitIcon className="h-6 w-6 text-primary" />

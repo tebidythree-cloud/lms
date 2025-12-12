@@ -106,6 +106,7 @@ export async function generateCurriculumAction(
                     ...unit,
                     id: `unit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
                     isDraft: true,
+                    isGenerated: true,
                 } as CourseUnit)),
             }));
             
