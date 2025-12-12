@@ -57,7 +57,6 @@ export default function EditCoursePage() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<CourseUnit | null>(null);
   
-  // This is the single source of truth for changes.
   const hasChanges = useMemo(() => {
     if (!course || !localCourse) return false;
     return JSON.stringify(course) !== JSON.stringify(localCourse);
@@ -65,12 +64,16 @@ export default function EditCoursePage() {
 
 
   useEffect(() => {
-    if (course && !localCourse) {
-      setLocalCourse(course);
-      
+    if (course) {
+        setLocalCourse(course);
+    }
+  }, [course]);
+  
+  useEffect(() => {
+    if (localCourse) {
       const findUnit = (unitId: string | undefined) => {
         if (!unitId) return null;
-        for (const section of course.curriculum || []) {
+        for (const section of localCourse.curriculum || []) {
           for (const unit of section.units) {
             if (unit.id === unitId) return unit;
           }
@@ -80,14 +83,14 @@ export default function EditCoursePage() {
 
       let currentSelectedUnit = findUnit(selectedUnit?.id);
 
-      if (!currentSelectedUnit && course.curriculum?.length > 0 && course.curriculum[0].units.length > 0) {
-        currentSelectedUnit = course.curriculum[0].units[0];
+      if (!currentSelectedUnit && localCourse.curriculum?.length > 0 && localCourse.curriculum[0].units.length > 0) {
+        currentSelectedUnit = localCourse.curriculum[0].units[0];
       }
       
       setSelectedUnit(currentSelectedUnit);
     }
-  }, [course, localCourse]);
-  
+  }, [localCourse, selectedUnit?.id]);
+
 
   const handleSetCourse = useCallback((updater: (draft: Course) => void) => {
     setLocalCourse(prev => {
@@ -106,9 +109,6 @@ export default function EditCoursePage() {
       const { id, ...courseToSave } = localCourse;
       await updateDoc(courseRef, courseToSave);
       
-      // Manually trigger a re-sync with the new saved state.
-      setLocalCourse(localCourse);
-
       toast({
         title: "تم الحفظ بنجاح",
         description: "تم حفظ التغييرات على الدورة.",
@@ -139,22 +139,14 @@ export default function EditCoursePage() {
                 section.units[unitIndex] = newUnit;
             }
         }
-        setSelectedUnit(newUnit);
+        // No need to call setSelectedUnit here, it will be updated by the effect watching localCourse
       });
   }, [selectedUnit, handleSetCourse]);
   
   const hasCurriculum = localCourse && localCourse.curriculum && localCourse.curriculum.length > 0;
 
-  if (courseLoading) {
+  if (courseLoading || !localCourse) {
     return <StudioLoadingSkeleton />;
-  }
-
-  if (!localCourse) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <p>لم يتم العثور على الدورة.</p>
-      </div>
-    );
   }
 
   return (
@@ -195,7 +187,7 @@ export default function EditCoursePage() {
             <aside className="border-l bg-background p-6 overflow-y-auto">
                  <CurriculumBuilder
                     course={localCourse}
-                    setCourse={setLocalCourse as any}
+                    setCourse={handleSetCourse}
                     onSelectUnit={setSelectedUnit}
                     selectedUnitId={selectedUnit?.id}
                 />
@@ -231,7 +223,7 @@ export default function EditCoursePage() {
             open={isSettingsOpen}
             onOpenChange={setIsSettingsOpen}
             course={localCourse}
-            onCourseChange={(updater) => setLocalCourse(updater as any)}
+            onCourseChange={handleSetCourse}
         />
     </div>
   );

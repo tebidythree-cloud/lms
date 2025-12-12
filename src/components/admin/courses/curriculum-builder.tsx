@@ -43,7 +43,7 @@ import { cn } from '@/lib/utils';
 
 interface CurriculumBuilderProps {
   course: Course;
-  setCourse: React.Dispatch<React.SetStateAction<Course | null>>;
+  setCourse: (updater: (draft: Course) => void) => void;
   onSelectUnit: (unit: CourseUnit) => void;
   selectedUnitId?: string | null;
 }
@@ -255,9 +255,7 @@ export function CurriculumBuilder({
   
   const activeItem = useMemo(() => items.find(item => item.id === activeDragId), [activeDragId, items]);
 
-  const handleSetCourse = (updater: (draft: Course) => void) => {
-    setCourse(prev => produce(prev!, updater));
-  }
+  const handleSetCourse = setCourse;
 
   const handleAddSection = () => {
     const newSection: CourseSection = {

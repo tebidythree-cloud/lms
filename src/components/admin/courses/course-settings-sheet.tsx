@@ -35,7 +35,7 @@ type CourseSettingsSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   course: Course;
-  onCourseChange: (updater: (prevCourse: Course) => Course) => void;
+  onCourseChange: (updater: (prevCourse: Course) => void) => void;
 };
 
 const courseSettingsSchema = z.object({
