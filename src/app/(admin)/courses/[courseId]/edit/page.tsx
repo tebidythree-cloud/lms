@@ -50,7 +50,7 @@ export default function EditCoursePage() {
     [firestore, courseId]
   );
   
-  const { data: course, loading: courseLoading, setData: setRemoteCourse } = useDoc<Course>(courseRef);
+  const { data: course, loading: courseLoading } = useDoc<Course>(courseRef);
 
   const [localCourse, setLocalCourse] = useState<Course | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -64,10 +64,10 @@ export default function EditCoursePage() {
 
 
   useEffect(() => {
-    if (course && !localCourse) { // Only set local course if it's not already set
+    if (course) {
         setLocalCourse(course);
     }
-  }, [course, localCourse]);
+  }, [course]);
   
   useEffect(() => {
     if (localCourse) {
@@ -105,13 +105,9 @@ export default function EditCoursePage() {
     
     setIsSaving(true);
     try {
-      // Exclude the 'id' field from the object being saved
       const { id, ...courseToSave } = localCourse;
       await updateDoc(courseRef, courseToSave);
       
-      // Sync the remote course data with local state to disable save button
-      setRemoteCourse(localCourse);
-
       toast({
         title: "تم الحفظ بنجاح",
         description: "تم حفظ التغييرات على الدورة.",
@@ -133,8 +129,6 @@ export default function EditCoursePage() {
     handleSetCourse(draft => {
         if (!selectedUnit) return;
         
-        // produce will handle the draft correctly, but we need to resolve the newUnit first
-        // if updater is a function
         const originalUnit = draft.curriculum
             .flatMap(s => s.units)
             .find(u => u.id === selectedUnit.id);
@@ -230,12 +224,14 @@ export default function EditCoursePage() {
         </div>
         
         {/* Settings Sheet (remains a sheet) */}
-        <CourseSettingsSheet
-            open={isSettingsOpen}
-            onOpenChange={setIsSettingsOpen}
-            course={localCourse}
-            onCourseChange={setLocalCourse}
-        />
+        {localCourse && (
+            <CourseSettingsSheet
+                open={isSettingsOpen}
+                onOpenChange={setIsSettingsOpen}
+                course={localCourse}
+                onCourseChange={setLocalCourse}
+            />
+        )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Course, Department } from '@/lib/types';
 import {
   Sheet,
@@ -22,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { MultiSelect } from '@/components/ui/multi-select';
-import { UploadCloud, Loader2 } from 'lucide-react';
+import { UploadCloud } from 'lucide-react';
 import Image from 'next/image';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection } from 'firebase/firestore';
@@ -32,26 +32,44 @@ type CourseSettingsSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   course: Course;
-  onCourseChange: (updater: (prevCourse: Course) => Course) => void;
+  onCourseChange: (course: Course) => void; // Changed to simple setter
 };
-
 
 export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange }: CourseSettingsSheetProps) {
   const firestore = useFirestore();
   const { data: departments, loading: departmentsLoading } = useCollection<Department>(
     firestore ? collection(firestore, 'departments') : null
   );
+  
+  // Internal state for the sheet, initialized from props
+  const [internalCourse, setInternalCourse] = useState<Course>(course);
+
+  // When the sheet is opened, sync internal state with the course prop.
+  // This happens only once when `open` becomes true.
+  useEffect(() => {
+    if (open) {
+      setInternalCourse(course);
+    }
+  }, [open, course]);
+  
+  // When the sheet is about to close, pass the final internal state up.
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
+      onCourseChange(internalCourse);
+    }
+    onOpenChange(isOpen);
+  };
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       const blobUrl = URL.createObjectURL(file);
-      onCourseChange(prev => produce(prev, draft => { draft.imageUrl = blobUrl }));
+      handleChange('imageUrl', blobUrl);
     }
   };
 
   const handleChange = (field: keyof Course | `features.${string}`, value: any) => {
-    onCourseChange(prev => produce(prev, draft => {
+    setInternalCourse(prev => produce(prev, draft => {
         if (typeof field === 'string' && field.startsWith('features.')) {
             const featureKey = field.split('.')[1] as keyof Course['features'];
             if (!draft.features) {
@@ -68,7 +86,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
   const departmentOptions = departments?.map((dept) => ({ label: dept.name, value: dept.id! })) || [];
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} dir="rtl">
+    <Sheet open={open} onOpenChange={handleOpenChange} dir="rtl">
       <SheetContent className="w-full sm:max-w-md p-0 flex flex-col">
           <SheetHeader className="p-6 pb-0">
             <SheetTitle>إعدادات الدورة</SheetTitle>
@@ -90,8 +108,8 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                 <div className="space-y-2">
                   <Label>صورة الدورة المصغرة</Label>
                   <div className="relative aspect-video rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/50">
-                    {course.imageUrl ? (
-                        <Image src={course.imageUrl} alt="Course Thumbnail" fill className="object-cover rounded-md" />
+                    {internalCourse.imageUrl ? (
+                        <Image src={internalCourse.imageUrl} alt="Course Thumbnail" fill className="object-cover rounded-md" />
                     ) : (
                         <>
                             <UploadCloud className="h-8 w-8 text-muted-foreground" />
@@ -112,14 +130,14 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                         id="description"
                         placeholder="أضف وصفًا موجزًا وجذابًا للدورة..."
                         rows={5}
-                        value={course.description || ''}
+                        value={internalCourse.description || ''}
                         onChange={(e) => handleChange('description', e.target.value)}
                     />
                 </div>
                 <div className="space-y-2">
                   <Label>نوع الدورة</Label>
                   <RadioGroup
-                    value={course.type || 'online'}
+                    value={internalCourse.type || 'online'}
                     onValueChange={(value) => handleChange('type', value as Course['type'])}
                     className="flex gap-4"
                   >
@@ -148,7 +166,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                         const newAssignedTo = value.length === 0 ? 'all' : value;
                         handleChange('assignedTo', newAssignedTo);
                       }}
-                      defaultValue={Array.isArray(course.assignedTo) ? course.assignedTo : []}
+                      defaultValue={Array.isArray(internalCourse.assignedTo) ? internalCourse.assignedTo : []}
                       placeholder="اختر الأقسام..."
                       loading={departmentsLoading}
                     />
@@ -166,7 +184,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                   </div>
                   <Switch
                     id="ai-tutor"
-                    checked={course.features?.aiTutor || false}
+                    checked={internalCourse.features?.aiTutor || false}
                     onCheckedChange={(checked) => handleChange('features.aiTutor', checked)}
                   />
                 </div>
@@ -174,7 +192,7 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
             </div>
           </Tabs>
           <SheetFooter className="p-6 bg-muted/50 border-t !justify-start">
-             <Button variant="ghost" type="button" onClick={() => onOpenChange(false)}>إغلاق</Button>
+             <Button type="button" onClick={() => handleOpenChange(false)}>إغلاق</Button>
           </SheetFooter>
       </SheetContent>
     </Sheet>
