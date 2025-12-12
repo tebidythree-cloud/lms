@@ -127,6 +127,7 @@ export default function CoursesPage() {
       router.push(`/courses/${docRef.id}/edit`);
     } catch (error) {
       console.error('Error creating new draft course:', error);
+    } finally {
       setIsCreating(false);
     }
   };
