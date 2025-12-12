@@ -12,6 +12,8 @@ import { ContentBlockEditor } from './content-block-editor';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { BlockSelector } from './block-selector';
 import { cn } from '@/lib/utils';
+import { useDebouncedCallback } from 'use-debounce';
+
 
 const generateId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
@@ -58,33 +60,30 @@ function SortableBlockItem({
 }
 
 
-function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnitChange: (field: keyof CourseUnit, value: any) => void, isSaving: boolean }) {
+function UnitEditor({ unit, onUnitChange }: { unit: CourseUnit, onUnitChange: (updatedUnit: CourseUnit) => void }) {
     
     const [activeId, setActiveId] = React.useState<string | null>(null);
     const sensors = useSensors(useSensor(PointerSensor));
 
-    const handleTitleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-        if (unit.title !== e.target.value) {
-            onUnitChange('title', e.target.value);
-        }
+    const debouncedOnUnitChange = useDebouncedCallback(onUnitChange, 300);
+
+    const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        debouncedOnUnitChange({ ...unit, title: e.target.value });
     };
 
     const handleBlocksChange = (updatedBlocks: ContentBlock[]) => {
-        onUnitChange('blocks', updatedBlocks);
+        debouncedOnUnit-change({ ...unit, blocks: updatedBlocks });
     };
 
     const handleBlockChange = (blockId: string, updatedBlock: ContentBlock) => {
         const newBlocks = unit.blocks.map(b => b.id === blockId ? updatedBlock : b);
-        handleBlocksChange(newBlocks);
+        onUnitChange({ ...unit, blocks: newBlocks });
     };
     
     const addBlock = (index: number, type: ContentBlock['type']) => {
         let newBlock: ContentBlock;
         const id = generateId('block');
         switch (type) {
-            case 'heading':
-                newBlock = { id, type: 'heading', content: '', level: 2 };
-                break;
             case 'video':
                 newBlock = { id, type: 'video', url: '' };
                 break;
@@ -105,14 +104,14 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
 
         const newBlocks = [...unit.blocks];
         newBlocks.splice(index + 1, 0, newBlock);
-        handleBlocksChange(newBlocks);
+        onUnitChange({ ...unit, blocks: newBlocks });
     };
 
     const deleteBlock = (blockId: string) => {
         // Prevent deleting the last block
         if (unit.blocks.length <= 1) return;
         const newBlocks = unit.blocks.filter(b => b.id !== blockId);
-        handleBlocksChange(newBlocks);
+        onUnitChange({ ...unit, blocks: newBlocks });
     };
 
     const handleDragStart = (event: DragStartEvent) => {
@@ -125,7 +124,7 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
         if (over && active.id !== over.id) {
             const oldIndex = unit.blocks.findIndex(b => b.id === active.id);
             const newIndex = unit.blocks.findIndex(b => b.id === over.id);
-            handleBlocksChange(arrayMove(unit.blocks, oldIndex, newIndex));
+            onUnitChange({ ...unit, blocks: arrayMove(unit.blocks, oldIndex, newIndex) });
         }
     };
     
@@ -135,15 +134,15 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
         <div className="p-4 md:p-8 h-full overflow-y-auto">
             <div className="flex items-center gap-3 mb-6">
                 <h2 className="text-2xl font-bold">تحرير الوحدة</h2>
-                {isSaving && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
             </div>
             
             <div className="max-w-3xl mx-auto">
                 <div className="space-y-2 mb-8">
                     <Input 
+                        key={unit.id} // Re-mount on unit change
                         name="title" 
                         defaultValue={unit.title} 
-                        onBlur={handleTitleBlur} 
+                        onChange={handleTitleChange} 
                         className="text-3xl font-bold border-none shadow-none focus-visible:ring-0 p-0 h-auto bg-transparent"
                         placeholder='عنوان الوحدة...'
                     />
@@ -192,5 +191,3 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
 }
 
 export { UnitEditor };
-
-    

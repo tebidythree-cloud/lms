@@ -4,15 +4,16 @@ import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
-import type { Course, CourseUnit, ContentBlock } from '@/lib/types';
+import type { Course, CourseUnit } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Eye, Settings, ArrowLeft } from 'lucide-react';
+import { Loader2, Eye, Settings, ArrowLeft, Save } from 'lucide-react';
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CurriculumBuilder } from '@/components/admin/courses/curriculum-builder';
 import { AiCurriculumGenerator } from '@/components/admin/courses/ai-curriculum-generator';
 import { UnitEditor } from '@/components/admin/courses/unit-editor';
+import { useToast } from '@/hooks/use-toast';
 
 function StudioLoadingSkeleton() {
     return (
@@ -41,22 +42,24 @@ export default function EditCoursePage() {
   const params = useParams();
   const courseId = params.courseId as string;
   const firestore = useFirestore();
+  const { toast } = useToast();
   
   const courseRef = useMemo(
     () => (firestore && courseId ? doc(firestore, 'courses', courseId) : null),
     [firestore, courseId]
   );
   
-  const { data: course, loading: courseLoading, setData: setCourse } = useDoc<Course>(courseRef);
+  const { data: course, loading: courseLoading, setData: setCourseData } = useDoc<Course>(courseRef);
 
-  const [title, setTitle] = useState('');
+  const [localCourse, setLocalCourse] = useState<Course | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<CourseUnit | null>(null);
+  const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
     if (course) {
-      setTitle(course.title);
+      setLocalCourse(course);
       if (selectedUnit) {
           const newUnitVersion = course.curriculum?.flatMap(s => s.units).find(u => u.id === selectedUnit.id);
           if (newUnitVersion) {
@@ -67,52 +70,73 @@ export default function EditCoursePage() {
       }
     }
   }, [course, selectedUnit]);
-
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setTitle(e.target.value);
-  };
-
-  const handleTitleBlur = async () => {
-    if (course && course.title !== title && courseRef) {
-      setIsSaving(true);
-      try {
-        await updateDoc(courseRef, { title: title });
-      } catch (error) {
-        console.error('Failed to update title', error);
-      } finally {
-        setIsSaving(false);
-      }
-    }
-  };
   
-  const handleUnitChange = useCallback(async (field: keyof CourseUnit, value: any) => {
-    if (!course || !courseRef || !selectedUnit) return;
+  useEffect(() => {
+      // Compare course from Firestore with local state to detect changes
+      if(course && localCourse) {
+        const remoteJson = JSON.stringify(course);
+        const localJson = JSON.stringify(localCourse);
+        setHasChanges(remoteJson !== localJson);
+      } else {
+        setHasChanges(false);
+      }
+  }, [course, localCourse]);
+
+
+  const handleLocalCourseChange = (updatedCourse: Course) => {
+    setLocalCourse(updatedCourse);
+  }
+
+  const handleSave = async () => {
+    if (!courseRef || !localCourse || !hasChanges) return;
     
     setIsSaving(true);
     try {
-        const updatedCurriculum = course.curriculum.map(section => ({
-            ...section,
-            units: section.units.map(unit =>
-                unit.id === selectedUnit.id ? { ...unit, [field]: value } : unit
-            )
-        }));
-        await updateDoc(courseRef, { curriculum: updatedCurriculum });
-        // The useDoc hook will automatically update the course data,
-        // which will trigger the useEffect to update selectedUnit
+      // Omit id from the data being saved to avoid Firestore errors
+      const { id, ...courseToSave } = localCourse;
+      await updateDoc(courseRef, courseToSave);
+      toast({
+        title: "تم الحفظ بنجاح",
+        description: "تم حفظ التغييرات على الدورة.",
+      });
     } catch (error) {
-        console.error('Failed to update unit', error);
+      console.error('Failed to save course', error);
+      toast({
+        variant: 'destructive',
+        title: "خطأ في الحفظ",
+        description: "لم نتمكن من حفظ التغييرات. يرجى المحاولة مرة أخرى.",
+      });
     } finally {
-        setIsSaving(false);
+      setIsSaving(false);
     }
-  }, [course, courseRef, selectedUnit]);
+  };
+  
+  const setCourse = (updater: React.SetStateAction<Course | null>) => {
+    if (typeof updater === 'function') {
+      setLocalCourse(prev => updater(prev));
+    } else {
+      setLocalCourse(updater);
+    }
+  };
 
-  const hasCurriculum = course && course.curriculum && course.curriculum.length > 0;
+  const handleUnitChange = (unitId: string, updatedUnit: CourseUnit) => {
+    if (!localCourse) return;
+    const updatedCurriculum = localCourse.curriculum.map(section => ({
+        ...section,
+        units: section.units.map(unit => 
+            unit.id === unitId ? updatedUnit : unit
+        )
+    }));
+    setLocalCourse({ ...localCourse, curriculum: updatedCurriculum });
+  };
+  
+  const hasCurriculum = localCourse && localCourse.curriculum && localCourse.curriculum.length > 0;
 
   if (courseLoading) {
     return <StudioLoadingSkeleton />;
   }
 
-  if (!course) {
+  if (!localCourse) {
     return (
       <div className="flex items-center justify-center h-full">
         <p>لم يتم العثور على الدورة.</p>
@@ -125,11 +149,10 @@ export default function EditCoursePage() {
         {/* Header */}
         <header className="flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6 shrink-0">
             <div className="flex-1 flex items-center gap-2">
-            {isSaving && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
-            <Input
-                defaultValue={title}
-                onChange={handleTitleChange}
-                onBlur={handleTitleBlur}
+            {(isSaving) && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+             <Input
+                value={localCourse.title}
+                onChange={(e) => setLocalCourse({...localCourse, title: e.target.value})}
                 className="text-xl font-semibold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto bg-transparent"
                 placeholder="دورة بدون عنوان"
             />
@@ -143,7 +166,10 @@ export default function EditCoursePage() {
                 <Settings className="h-4 w-4" />
                 <span className="sr-only">الإعدادات</span>
             </Button>
-            <Button>نشر</Button>
+            <Button onClick={handleSave} disabled={!hasChanges || isSaving}>
+              {isSaving ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Save className="ml-2 h-4 w-4" />}
+              حفظ
+            </Button>
             </div>
         </header>
 
@@ -153,7 +179,7 @@ export default function EditCoursePage() {
             {/* Curriculum Sidebar (Left) */}
             <aside className="border-l bg-background p-6 overflow-y-auto">
                  <CurriculumBuilder
-                    course={course}
+                    course={localCourse}
                     courseRef={courseRef}
                     setCourse={setCourse}
                     onSelectUnit={setSelectedUnit}
@@ -164,12 +190,12 @@ export default function EditCoursePage() {
             {/* Main Canvas (Right) */}
             <main className="flex-1 overflow-y-auto bg-white">
                 {!hasCurriculum ? (
-                    <AiCurriculumGenerator course={course} courseRef={courseRef} />
+                    <AiCurriculumGenerator course={localCourse} courseRef={courseRef} />
                 ) : selectedUnit ? (
                     <UnitEditor 
+                        key={selectedUnit.id}
                         unit={selectedUnit} 
-                        onUnitChange={handleUnitChange}
-                        isSaving={isSaving}
+                        onUnitChange={(updatedUnit) => handleUnitChange(selectedUnit.id, updatedUnit)}
                     />
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full text-center p-8">
@@ -190,10 +216,9 @@ export default function EditCoursePage() {
         <CourseSettingsSheet
             open={isSettingsOpen}
             onOpenChange={setIsSettingsOpen}
-            course={course}
+            course={localCourse}
+            onCourseChange={handleLocalCourseChange}
         />
     </div>
   );
 }
-
-    

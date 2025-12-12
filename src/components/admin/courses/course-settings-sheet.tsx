@@ -4,8 +4,6 @@ import React, { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { doc, updateDoc, collection } from 'firebase/firestore';
-import { useFirestore, useCollection } from '@/firebase';
 import {
   Sheet,
   SheetContent,
@@ -30,11 +28,14 @@ import { useToast } from '@/hooks/use-toast';
 import type { Course, Department } from '@/lib/types';
 import { UploadCloud, Loader2 } from 'lucide-react';
 import Image from 'next/image';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 type CourseSettingsSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   course: Course;
+  onCourseChange: (updatedCourse: Course) => void;
 };
 
 const courseSettingsSchema = z.object({
@@ -50,30 +51,21 @@ const courseSettingsSchema = z.object({
 
 type CourseSettingsFormValues = z.infer<typeof courseSettingsSchema>;
 
-export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettingsSheetProps) {
+export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange }: CourseSettingsSheetProps) {
   const firestore = useFirestore();
-  const { toast } = useToast();
   const { data: departments, loading: departmentsLoading } = useCollection<Department>(
     firestore ? collection(firestore, 'departments') : null
   );
 
   const {
-    register,
-    handleSubmit,
     control,
     reset,
-    setValue,
+    getValues,
     watch,
-    formState: { isSubmitting, isDirty },
+    formState: { isDirty, dirtyFields },
   } = useForm<CourseSettingsFormValues>({
     resolver: zodResolver(courseSettingsSchema),
-  });
-
-  const imageUrl = watch('imageUrl');
-
-  useEffect(() => {
-    if (course && open) {
-      reset({
+    defaultValues: {
         description: course.description || '',
         imageUrl: course.imageUrl || '',
         imageHint: course.imageHint || '',
@@ -82,52 +74,39 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
         features: {
           aiTutor: course.features?.aiTutor || false,
         },
-      });
-    }
+      },
+  });
+  
+  useEffect(() => {
+    reset({
+      description: course.description || '',
+      imageUrl: course.imageUrl || '',
+      imageHint: course.imageHint || '',
+      type: course.type || 'online',
+      assignedTo: course.assignedTo || 'all',
+      features: {
+        aiTutor: course.features?.aiTutor || false,
+      },
+    });
   }, [course, open, reset]);
 
-  const onSubmit = async (data: CourseSettingsFormValues) => {
-    if (!firestore || !course.id) return;
+  useEffect(() => {
+    const subscription = watch((value, { name, type }) => {
+        if(type === 'change' && isDirty) {
+            onCourseChange({ ...course, ...value, features: { aiTutor: value.features?.aiTutor || false } });
+        }
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, onCourseChange, course, isDirty]);
 
-    try {
-      const courseRef = doc(firestore, 'courses', course.id);
-      
-      // Construct the update object carefully
-      const updateData: Partial<Course> = {
-        description: data.description,
-        type: data.type,
-        assignedTo: data.assignedTo,
-        'features.aiTutor': data.features.aiTutor,
-        imageUrl: data.imageUrl,
-        imageHint: data.imageHint,
-      };
-
-      await updateDoc(courseRef, updateData);
-
-      toast({
-        title: 'تم الحفظ بنجاح',
-        description: 'تم تحديث إعدادات الدورة.',
-      });
-      onOpenChange(false);
-    } catch (error) {
-      console.error('Failed to save course settings', error);
-      toast({
-        variant: 'destructive',
-        title: 'حدث خطأ',
-        description: 'لم يتم حفظ التغييرات. الرجاء المحاولة مرة أخرى.',
-      });
-    }
-  };
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        // In a real app, you'd upload this to Firebase Storage and get a URL.
-        // For now, we'll use a local blob URL for immediate preview.
         const blobUrl = URL.createObjectURL(file);
-        setValue('imageUrl', blobUrl, { shouldDirty: true });
+        onCourseChange({ ...course, imageUrl: blobUrl });
       };
       reader.readAsDataURL(file);
     }
@@ -139,7 +118,6 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
   return (
     <Sheet open={open} onOpenChange={onOpenChange} dir="rtl">
       <SheetContent className="w-full sm:max-w-md p-0 flex flex-col">
-        <form onSubmit={handleSubmit(onSubmit)} className="h-full flex flex-col">
           <SheetHeader className="p-6 pb-0">
             <SheetTitle>إعدادات الدورة</SheetTitle>
             <SheetDescription>
@@ -160,8 +138,8 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
                 <div className="space-y-2">
                   <Label>صورة الدورة المصغرة</Label>
                   <div className="relative aspect-video rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/50">
-                    {imageUrl ? (
-                        <Image src={imageUrl} alt="Course Thumbnail" fill className="object-cover rounded-md" />
+                    {course.imageUrl ? (
+                        <Image src={course.imageUrl} alt="Course Thumbnail" fill className="object-cover rounded-md" />
                     ) : (
                         <>
                             <UploadCloud className="h-8 w-8 text-muted-foreground" />
@@ -178,12 +156,19 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="description">وصف الدورة</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="أضف وصفًا موجزًا وجذابًا للدورة..."
-                    rows={5}
-                    {...register('description')}
+                   <Controller
+                    name="description"
+                    control={control}
+                    render={({ field }) => (
+                         <Textarea
+                            id="description"
+                            placeholder="أضف وصفًا موجزًا وجذابًا للدورة..."
+                            rows={5}
+                            {...field}
+                          />
+                    )}
                   />
+                 
                 </div>
                 <div className="space-y-2">
                   <Label>نوع الدورة</Label>
@@ -258,13 +243,8 @@ export function CourseSettingsSheet({ open, onOpenChange, course }: CourseSettin
             </div>
           </Tabs>
           <SheetFooter className="p-6 bg-muted/50 border-t !justify-start">
-            <Button type="submit" disabled={isSubmitting || !isDirty}>
-              {isSubmitting && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-              حفظ التغييرات
-            </Button>
-            <Button variant="ghost" type="button" onClick={() => onOpenChange(false)}>إلغاء</Button>
+             <Button variant="ghost" type="button" onClick={() => onOpenChange(false)}>إغلاق</Button>
           </SheetFooter>
-        </form>
       </SheetContent>
     </Sheet>
   );
