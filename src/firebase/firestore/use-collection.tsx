@@ -46,7 +46,7 @@ export function useCollection<T>(
     );
 
     return () => unsubscribe();
-  }, [q?.path, q?.where.toString()]); // More specific dependency check
+  }, [JSON.stringify(q)]); // Safer way to serialize the query for dependency tracking
 
   return { data, loading, error, setData };
 }
