@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import React, { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { generateCurriculumAction, CurriculumGeneratorState } from '@/app/actions';
@@ -50,7 +50,7 @@ export function AiCurriculumGenerator({ title, description, onGenerate }: AiCurr
     }
     return result;
   };
-  const [state, dispatch] = useFormState(formAction, initialState);
+  const [state, dispatch] = useActionState(formAction, initialState);
 
   return (
     <div className="flex flex-col items-center justify-center h-full text-center p-8 bg-slate-50">
