@@ -35,7 +35,7 @@ type CourseSettingsSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   course: Course;
-  onCourseChange: (updater: (prevCourse: Course) => void) => void;
+  onCourseChange: (updater: (prevCourse: Course) => Course) => void;
 };
 
 const courseSettingsSchema = z.object({
@@ -60,13 +60,13 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
   const {
     control,
     reset,
-    watch,
   } = useForm<CourseSettingsFormValues>({
     resolver: zodResolver(courseSettingsSchema),
+    defaultValues: course
   });
   
   useEffect(() => {
-    if (course) {
+    if (course && open) {
         reset({
             description: course.description || '',
             imageUrl: course.imageUrl || '',
@@ -74,22 +74,11 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
             type: course.type || 'online',
             assignedTo: course.assignedTo || 'all',
             features: {
-            aiTutor: course.features?.aiTutor || false,
+              aiTutor: course.features?.aiTutor || false,
             },
         });
     }
   }, [course, open, reset]);
-
-  useEffect(() => {
-    const subscription = watch((value) => {
-        onCourseChange(prev => ({
-            ...prev,
-            ...value,
-            features: { aiTutor: value.features?.aiTutor ?? prev.features.aiTutor },
-        }));
-    });
-    return () => subscription.unsubscribe();
-  }, [watch, onCourseChange]);
 
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,6 +142,10 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                             placeholder="أضف وصفًا موجزًا وجذابًا للدورة..."
                             rows={5}
                             {...field}
+                            onChange={(e) => {
+                                field.onChange(e);
+                                onCourseChange(prev => ({...prev, description: e.target.value}));
+                            }}
                           />
                     )}
                   />
@@ -165,7 +158,10 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                     control={control}
                     render={({ field }) => (
                       <RadioGroup
-                        onValueChange={field.onChange}
+                        onValueChange={(value) => {
+                            field.onChange(value);
+                            onCourseChange(prev => ({...prev, type: value as Course['type']}));
+                        }}
                         value={field.value}
                         className="flex gap-4"
                       >
@@ -196,7 +192,11 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                       render={({ field }) => (
                         <MultiSelect
                           options={departmentOptions}
-                          onValueChange={(value) => field.onChange(value.length === 0 ? 'all' : value)}
+                          onValueChange={(value) => {
+                            const newAssignedTo = value.length === 0 ? 'all' : value;
+                            field.onChange(newAssignedTo);
+                            onCourseChange(prev => ({...prev, assignedTo: newAssignedTo}));
+                          }}
                           defaultValue={Array.isArray(field.value) ? field.value : []}
                           placeholder="اختر الأقسام..."
                           loading={departmentsLoading}
@@ -222,7 +222,10 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                       <Switch
                         id="ai-tutor"
                         checked={field.value}
-                        onCheckedChange={field.onChange}
+                        onCheckedChange={(checked) => {
+                            field.onChange(checked);
+                            onCourseChange(prev => ({...prev, features: { ...prev.features, aiTutor: checked }}));
+                        }}
                       />
                     )}
                   />
