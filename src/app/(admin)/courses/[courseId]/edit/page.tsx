@@ -50,7 +50,7 @@ export default function EditCoursePage() {
     [firestore, courseId]
   );
   
-  const { data: course, loading: courseLoading } = useDoc<Course>(courseRef);
+  const { data: course, loading: courseLoading, setData: setRemoteCourse } = useDoc<Course>(courseRef);
 
   const [localCourse, setLocalCourse] = useState<Course | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -64,10 +64,10 @@ export default function EditCoursePage() {
 
 
   useEffect(() => {
-    if (course) {
+    if (course && !localCourse) { // Only set local course if it's not already set
         setLocalCourse(course);
     }
-  }, [course]);
+  }, [course, localCourse]);
   
   useEffect(() => {
     if (localCourse) {
@@ -109,6 +109,9 @@ export default function EditCoursePage() {
       const { id, ...courseToSave } = localCourse;
       await updateDoc(courseRef, courseToSave);
       
+      // Sync the remote course data with local state to disable save button
+      setRemoteCourse(localCourse);
+
       toast({
         title: "تم الحفظ بنجاح",
         description: "تم حفظ التغييرات على الدورة.",
@@ -130,7 +133,15 @@ export default function EditCoursePage() {
     handleSetCourse(draft => {
         if (!selectedUnit) return;
         
-        const newUnit = typeof updater === 'function' ? updater(selectedUnit) : updater;
+        // produce will handle the draft correctly, but we need to resolve the newUnit first
+        // if updater is a function
+        const originalUnit = draft.curriculum
+            .flatMap(s => s.units)
+            .find(u => u.id === selectedUnit.id);
+        
+        if (!originalUnit) return;
+
+        const newUnit = typeof updater === 'function' ? updater(originalUnit as CourseUnit) : updater;
   
         const section = draft.curriculum.find(s => s.units.some(u => u.id === selectedUnit.id));
         if(section) {
@@ -139,9 +150,9 @@ export default function EditCoursePage() {
                 section.units[unitIndex] = newUnit;
             }
         }
-        // No need to call setSelectedUnit here, it will be updated by the effect watching localCourse
-      });
+    });
   }, [selectedUnit, handleSetCourse]);
+  
   
   const hasCurriculum = localCourse && localCourse.curriculum && localCourse.curriculum.length > 0;
 
@@ -223,7 +234,7 @@ export default function EditCoursePage() {
             open={isSettingsOpen}
             onOpenChange={setIsSettingsOpen}
             course={localCourse}
-            onCourseChange={handleSetCourse}
+            onCourseChange={setLocalCourse}
         />
     </div>
   );

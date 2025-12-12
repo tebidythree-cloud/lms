@@ -1,9 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import React from 'react';
+import type { Course, Department } from '@/lib/types';
 import {
   Sheet,
   SheetContent,
@@ -24,12 +22,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { MultiSelect } from '@/components/ui/multi-select';
-import { useToast } from '@/hooks/use-toast';
-import type { Course, Department } from '@/lib/types';
 import { UploadCloud, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection } from 'firebase/firestore';
+import { produce } from 'immer';
 
 type CourseSettingsSheetProps = {
   open: boolean;
@@ -38,18 +35,6 @@ type CourseSettingsSheetProps = {
   onCourseChange: (updater: (prevCourse: Course) => Course) => void;
 };
 
-const courseSettingsSchema = z.object({
-  description: z.string().optional(),
-  imageUrl: z.string().optional(),
-  imageHint: z.string().optional(),
-  type: z.enum(['online', 'in-person', 'hybrid']),
-  assignedTo: z.union([z.literal('all'), z.array(z.string())]),
-  features: z.object({
-    aiTutor: z.boolean(),
-  }),
-});
-
-type CourseSettingsFormValues = z.infer<typeof courseSettingsSchema>;
 
 export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange }: CourseSettingsSheetProps) {
   const firestore = useFirestore();
@@ -57,19 +42,26 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
     firestore ? collection(firestore, 'departments') : null
   );
 
-  const {
-    control
-  } = useForm<CourseSettingsFormValues>({
-    resolver: zodResolver(courseSettingsSchema)
-  });
-  
-
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       const blobUrl = URL.createObjectURL(file);
-      onCourseChange(prev => ({ ...prev, imageUrl: blobUrl }));
+      onCourseChange(prev => produce(prev, draft => { draft.imageUrl = blobUrl }));
     }
+  };
+
+  const handleChange = (field: keyof Course | `features.${string}`, value: any) => {
+    onCourseChange(prev => produce(prev, draft => {
+        if (typeof field === 'string' && field.startsWith('features.')) {
+            const featureKey = field.split('.')[1] as keyof Course['features'];
+            if (!draft.features) {
+                draft.features = { aiTutor: false }; // Initialize if not present
+            }
+            (draft.features[featureKey] as any) = value;
+        } else {
+            (draft[field as keyof Course] as any) = value;
+        }
+    }));
   };
 
 
@@ -116,78 +108,49 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="description">وصف الدورة</Label>
-                   <Controller
-                    name="description"
-                    control={control}
-                    defaultValue={course.description || ''}
-                    render={({ field }) => (
-                         <Textarea
-                            id="description"
-                            placeholder="أضف وصفًا موجزًا وجذابًا للدورة..."
-                            rows={5}
-                            {...field}
-                            onChange={(e) => {
-                                field.onChange(e);
-                                onCourseChange(prev => ({...prev, description: e.target.value}));
-                            }}
-                          />
-                    )}
-                  />
-                 
+                   <Textarea
+                        id="description"
+                        placeholder="أضف وصفًا موجزًا وجذابًا للدورة..."
+                        rows={5}
+                        value={course.description || ''}
+                        onChange={(e) => handleChange('description', e.target.value)}
+                    />
                 </div>
                 <div className="space-y-2">
                   <Label>نوع الدورة</Label>
-                  <Controller
-                    name="type"
-                    control={control}
-                    defaultValue={course.type || 'online'}
-                    render={({ field }) => (
-                      <RadioGroup
-                        onValueChange={(value) => {
-                            field.onChange(value);
-                            onCourseChange(prev => ({...prev, type: value as Course['type']}));
-                        }}
-                        value={field.value}
-                        className="flex gap-4"
-                      >
-                        <Label className="flex items-center gap-2 cursor-pointer p-3 border rounded-md has-[input:checked]:border-primary">
-                          <RadioGroupItem value="online" id="r1" />
-                          <span>عبر الإنترنت</span>
-                        </Label>
-                        <Label className="flex items-center gap-2 cursor-pointer p-3 border rounded-md has-[input:checked]:border-primary">
-                          <RadioGroupItem value="in-person" id="r2" />
-                          <span>حضوري</span>
-                        </Label>
-                        <Label className="flex items-center gap-2 cursor-pointer p-3 border rounded-md has-[input:checked]:border-primary">
-                          <RadioGroupItem value="hybrid" id="r3" />
-                          <span>هجين</span>
-                        </Label>
-                      </RadioGroup>
-                    )}
-                  />
+                  <RadioGroup
+                    value={course.type || 'online'}
+                    onValueChange={(value) => handleChange('type', value as Course['type'])}
+                    className="flex gap-4"
+                  >
+                    <Label className="flex items-center gap-2 cursor-pointer p-3 border rounded-md has-[input:checked]:border-primary">
+                      <RadioGroupItem value="online" id="r1" />
+                      <span>عبر الإنترنت</span>
+                    </Label>
+                    <Label className="flex items-center gap-2 cursor-pointer p-3 border rounded-md has-[input:checked]:border-primary">
+                      <RadioGroupItem value="in-person" id="r2" />
+                      <span>حضوري</span>
+                    </Label>
+                    <Label className="flex items-center gap-2 cursor-pointer p-3 border rounded-md has-[input:checked]:border-primary">
+                      <RadioGroupItem value="hybrid" id="r3" />
+                      <span>هجين</span>
+                    </Label>
+                  </RadioGroup>
                 </div>
               </TabsContent>
 
               <TabsContent value="availability" className="p-6 space-y-4">
                 <div className="space-y-2">
                   <Label>تعيين إلى</Label>
-                   <Controller
-                      name="assignedTo"
-                      control={control}
-                      defaultValue={course.assignedTo || 'all'}
-                      render={({ field }) => (
-                        <MultiSelect
-                          options={departmentOptions}
-                          onValueChange={(value) => {
-                            const newAssignedTo = value.length === 0 ? 'all' : value;
-                            field.onChange(newAssignedTo);
-                            onCourseChange(prev => ({...prev, assignedTo: newAssignedTo}));
-                          }}
-                          defaultValue={Array.isArray(field.value) ? field.value : []}
-                          placeholder="اختر الأقسام..."
-                          loading={departmentsLoading}
-                        />
-                      )}
+                   <MultiSelect
+                      options={departmentOptions}
+                      onValueChange={(value) => {
+                        const newAssignedTo = value.length === 0 ? 'all' : value;
+                        handleChange('assignedTo', newAssignedTo);
+                      }}
+                      defaultValue={Array.isArray(course.assignedTo) ? course.assignedTo : []}
+                      placeholder="اختر الأقسام..."
+                      loading={departmentsLoading}
                     />
                   <p className="text-xs text-muted-foreground">إذا لم تحدد شيئًا، ستكون الدورة متاحة للجميع.</p>
                 </div>
@@ -201,20 +164,10 @@ export function CourseSettingsSheet({ open, onOpenChange, course, onCourseChange
                       اسمح للمتعلمين بالتفاعل مع مدرب ذكاء اصطناعي.
                     </p>
                   </div>
-                  <Controller
-                    name="features.aiTutor"
-                    control={control}
-                    defaultValue={course.features?.aiTutor || false}
-                    render={({ field }) => (
-                      <Switch
-                        id="ai-tutor"
-                        checked={field.value}
-                        onCheckedChange={(checked) => {
-                            field.onChange(checked);
-                            onCourseChange(prev => ({...prev, features: { ...prev.features, aiTutor: checked }}));
-                        }}
-                      />
-                    )}
+                  <Switch
+                    id="ai-tutor"
+                    checked={course.features?.aiTutor || false}
+                    onCheckedChange={(checked) => handleChange('features.aiTutor', checked)}
                   />
                 </div>
               </TabsContent>
