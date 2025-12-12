@@ -30,8 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { mockDepartments } from '@/lib/mock-data';
-import type { User } from '@/lib/types';
+import type { User, Department } from '@/lib/types';
 import React, { useEffect } from 'react';
 
 const formSchema = z.object({
@@ -51,10 +50,11 @@ type AddUserDialogProps = {
     onOpenChange?: (open: boolean) => void;
     onAddUser?: (user: FormValues) => void;
     onUpdateUser?: (user: User) => void;
+    departments: Department[];
 };
 
 
-export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, onUpdateUser }: AddUserDialogProps) {
+export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, onUpdateUser, departments }: AddUserDialogProps) {
     const isEditMode = !!user;
     
     const form = useForm<FormValues>({
@@ -92,7 +92,7 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
     }, [user, open, form, isEditMode]);
     
       function onSubmit(values: FormValues) {
-        if (isEditMode) {
+        if (isEditMode && user) {
             onUpdateUser?.({ ...user, ...values });
         } else {
             onAddUser?.(values);
@@ -164,7 +164,7 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
                             </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                            {mockDepartments.map((dept) => (
+                            {departments.map((dept) => (
                                 <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
                             ))}
                             </SelectContent>
@@ -206,3 +206,5 @@ export function AddUserDialog({ children, user, open, onOpenChange, onAddUser, o
     </Dialog>
   );
 }
+
+    

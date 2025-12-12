@@ -17,16 +17,20 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { mockUsers as initialUsers, mockDepartments as initialDepartments } from '@/lib/mock-data';
 import { UsersTable } from '@/components/admin/users/user-table';
 import { AddUserDialog } from '@/components/admin/users/add-user-dialog';
 import { AddDepartmentDialog } from '@/components/admin/departments/add-department-dialog';
 import type { User, Department } from '@/lib/types';
 import { DepartmentCard } from '@/components/admin/departments/department-card';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, addDoc, doc, updateDoc } from 'firebase/firestore';
+import { toast } from '@/hooks/use-toast';
 
 export default function LearnersPage() {
-  const [users, setUsers] = React.useState<User[]>(initialUsers);
-  const [departments, setDepartments] = React.useState<Department[]>(initialDepartments);
+  const firestore = useFirestore();
+  const { data: users, loading: usersLoading, error: usersError } = useCollection<User>(firestore ? collection(firestore, 'users') : null);
+  const { data: departments, loading: departmentsLoading, error: departmentsError } = useCollection<Department>(firestore ? collection(firestore, 'departments') : null);
+  
   const [activeTab, setActiveTab] = React.useState('learners');
 
   // State for Add/Edit dialogs
@@ -36,33 +40,61 @@ export default function LearnersPage() {
   const [editingDepartment, setEditingDepartment] = React.useState<Department | null>(null);
 
 
-  const handleAddUser = (newUser: Omit<User, 'id' | 'avatarUrl' | 'points' | 'status'>) => {
-    const userWithDefaults: User = {
-        ...newUser,
-        id: (users.length + 1).toString(),
-        avatarUrl: `https://i.pravatar.cc/150?u=${Math.random()}`,
-        points: 0,
-        status: 'active',
-    };
-    setUsers(prevUsers => [userWithDefaults, ...prevUsers]);
+  const handleAddUser = async (newUser: Omit<User, 'id' | 'avatarUrl' | 'points' | 'status'>) => {
+    if (!firestore) return;
+    try {
+        const userWithDefaults = {
+            ...newUser,
+            avatarUrl: `https://i.pravatar.cc/150?u=${Math.random()}`,
+            points: 0,
+            status: 'active' as const,
+        };
+        await addDoc(collection(firestore, 'users'), userWithDefaults);
+        toast({ title: 'نجاح', description: 'تمت إضافة المتعلم بنجاح.' });
+    } catch (error) {
+        console.error("Error adding user: ", error);
+        toast({ variant: 'destructive', title: 'خطأ', description: 'لم يتم إضافة المتعلم.' });
+    }
   };
 
-  const handleUpdateUser = (updatedUser: User) => {
-    setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
+  const handleUpdateUser = async (updatedUser: User) => {
+    if (!firestore || !updatedUser.id) return;
+    try {
+        const userRef = doc(firestore, 'users', updatedUser.id);
+        await updateDoc(userRef, { ...updatedUser });
+        toast({ title: 'نجاح', description: 'تم تحديث بيانات المتعلم بنجاح.' });
+    } catch (error) {
+        console.error("Error updating user: ", error);
+        toast({ variant: 'destructive', title: 'خطأ', description: 'لم يتم تحديث المتعلم.' });
+    }
     setEditingUser(null);
   }
   
-  const handleAddDepartment = (newDepartment: Omit<Department, 'id' | 'employeeCount'>) => {
-    const departmentWithDefaults: Department = {
-      ...newDepartment,
-      id: `d${departments.length + 1}`,
-      employeeCount: 0,
-    };
-    setDepartments(prev => [departmentWithDefaults, ...prev]);
+  const handleAddDepartment = async (newDepartment: Omit<Department, 'id' | 'employeeCount'>) => {
+     if (!firestore) return;
+    try {
+        const departmentWithDefaults = {
+          ...newDepartment,
+          employeeCount: 0,
+        };
+        await addDoc(collection(firestore, 'departments'), departmentWithDefaults);
+        toast({ title: 'نجاح', description: 'تمت إضافة القسم بنجاح.' });
+    } catch (error) {
+        console.error("Error adding department: ", error);
+        toast({ variant: 'destructive', title: 'خطأ', description: 'لم يتم إضافة القسم.' });
+    }
   };
 
-  const handleUpdateDepartment = (updatedDepartment: Department) => {
-    setDepartments(prev => prev.map(d => d.id === updatedDepartment.id ? updatedDepartment : d));
+  const handleUpdateDepartment = async (updatedDepartment: Department) => {
+    if (!firestore || !updatedDepartment.id) return;
+    try {
+        const deptRef = doc(firestore, 'departments', updatedDepartment.id);
+        await updateDoc(deptRef, { ...updatedDepartment });
+        toast({ title: 'نجاح', description: 'تم تحديث بيانات القسم بنجاح.' });
+    } catch (error) {
+        console.error("Error updating department: ", error);
+        toast({ variant: 'destructive', title: 'خطأ', description: 'لم يتم تحديث القسم.' });
+    }
     setEditingDepartment(null);
   }
 
@@ -88,6 +120,8 @@ export default function LearnersPage() {
     }
   }, [isAddDepartmentOpen]);
 
+  const safeUsers = users || [];
+  const safeDepartments = departments || [];
 
   return (
     <Tabs defaultValue="learners" dir="rtl" className="space-y-4" value={activeTab} onValueChange={setActiveTab}>
@@ -112,10 +146,7 @@ export default function LearnersPage() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{users.length}</div>
-              <p className="text-xs text-muted-foreground">
-                +10.5% عن الشهر الماضي
-              </p>
+              <div className="text-2xl font-bold">{usersLoading ? '...' : safeUsers.length}</div>
             </CardContent>
           </Card>
           <Card>
@@ -126,14 +157,14 @@ export default function LearnersPage() {
               <Building className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{departments.length}</div>
+              <div className="text-2xl font-bold">{departmentsLoading ? '...' : safeDepartments.length}</div>
                <p className="text-xs text-muted-foreground">
-                إجمالي الميزانية: {departments.reduce((acc, d) => acc + d.trainingBudget, 0).toLocaleString()} SAR
+                إجمالي الميزانية: {safeDepartments.reduce((acc, d) => acc + d.trainingBudget, 0).toLocaleString()} SAR
               </p>
             </CardContent>
           </Card>
         </div>
-        <UsersTable users={users} departments={departments} onEditUser={openEditUserDialog} />
+        <UsersTable users={safeUsers} departments={safeDepartments} onEditUser={openEditUserDialog} loading={usersLoading} />
       </TabsContent>
 
       <TabsContent value="departments" className="space-y-4">
@@ -151,7 +182,8 @@ export default function LearnersPage() {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {departments.map((dept) => (
+             {departmentsLoading && <p>جاري تحميل الأقسام...</p>}
+            {safeDepartments.map((dept) => (
                 <DepartmentCard key={dept.id} department={dept} onEdit={openEditDepartmentDialog} />
             ))}
           </CardContent>
@@ -164,6 +196,7 @@ export default function LearnersPage() {
           onAddUser={handleAddUser}
           onUpdateUser={handleUpdateUser}
           user={editingUser}
+          departments={safeDepartments}
         />
         <AddDepartmentDialog
             key={editingDepartment ? editingDepartment.id : 'add-dept'}
@@ -176,3 +209,5 @@ export default function LearnersPage() {
     </Tabs>
   );
 }
+
+    

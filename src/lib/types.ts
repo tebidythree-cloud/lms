@@ -1,6 +1,7 @@
 
+
 export type User = {
-  id: string;
+  id?: string; // Firestore ID is optional until it's created
   name: string;
   email: string;
   jobTitle: string;
@@ -12,7 +13,7 @@ export type User = {
 };
 
 export type Department = {
-    id: string;
+    id?: string; // Firestore ID is optional until it's created
     name: string;
     employeeCount: number;
     trainingBudget: number;
@@ -61,3 +62,5 @@ export type TrainingTarget = {
   totalEmployees: number;
   trainedCount: number;
 };
+
+    

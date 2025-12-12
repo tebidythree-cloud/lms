@@ -31,11 +31,13 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { User, Department } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type UsersTableProps = {
     users: User[];
     departments: Department[];
     onEditUser: (user: User) => void;
+    loading?: boolean;
 };
 
 const statusStyles: { [key: string]: string } = {
@@ -86,10 +88,62 @@ function UserProfilePreview({ user, departmentName }: { user: User, departmentNa
     )
 }
 
-export function UsersTable({ users, departments, onEditUser }: UsersTableProps) {
+function UsersTableSkeleton() {
+    return (
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead className="text-right">المستخدم</TableHead>
+                    <TableHead className="text-right">القسم</TableHead>
+                    <TableHead className="hidden md:table-cell text-right">الدور</TableHead>
+                    <TableHead className="hidden md:table-cell text-center">الحالة</TableHead>
+                    <TableHead>
+                        <span className="sr-only">الإجراءات</span>
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {Array(5).fill(0).map((_, i) => (
+                    <TableRow key={i}>
+                        <TableCell>
+                             <div className="flex items-center gap-3 justify-end">
+                                <div className="space-y-2 text-right">
+                                    <Skeleton className="h-4 w-[100px]" />
+                                    <Skeleton className="h-3 w-[150px]" />
+                                </div>
+                                <Skeleton className="h-9 w-9 rounded-full" />
+                            </div>
+                        </TableCell>
+                        <TableCell><Skeleton className="h-6 w-[80px] rounded-full" /></TableCell>
+                        <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-[50px]" /></TableCell>
+                        <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-[40px] mx-auto" /></TableCell>
+                        <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    )
+}
+
+
+export function UsersTable({ users, departments, onEditUser, loading }: UsersTableProps) {
   const getDepartmentName = (departmentId: string) => {
     return departments.find((d) => d.id === departmentId)?.name || 'غير معروف';
   };
+  
+  if (loading) {
+    return (
+        <Card dir="rtl">
+            <CardHeader className="text-right">
+                <CardTitle>قائمة المتعلمين</CardTitle>
+                <CardDescription>عرض وإدارة جميع المتعلمين في النظام.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <UsersTableSkeleton />
+            </CardContent>
+        </Card>
+    )
+  }
 
   return (
     <Card dir="rtl">
@@ -179,3 +233,5 @@ export function UsersTable({ users, departments, onEditUser }: UsersTableProps) 
     </Card>
   );
 }
+
+    
