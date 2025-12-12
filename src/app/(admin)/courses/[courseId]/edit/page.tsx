@@ -151,7 +151,7 @@ export default function EditCoursePage() {
         {/* Main Two-Column Layout */}
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_350px] overflow-hidden">
             
-             {/* Main Canvas (Left) */}
+            {/* Main Canvas (Left) */}
             <main className="flex-1 overflow-y-auto bg-white">
                 {!hasCurriculum ? (
                     <AiCurriculumGenerator course={course} courseRef={courseRef} />
@@ -176,7 +176,7 @@ export default function EditCoursePage() {
             </main>
 
             {/* Curriculum Sidebar (Right) */}
-            <aside className="border-r bg-background p-6 overflow-y-auto">
+            <aside className="border-l bg-background p-6 overflow-y-auto">
                  <CurriculumBuilder
                     course={course}
                     courseRef={courseRef}
