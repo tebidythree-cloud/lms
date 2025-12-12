@@ -1,11 +1,10 @@
 'use client';
 import { Button } from "@/components/ui/button";
-import { Heading1, Text, Video, Image as ImageIcon, HelpCircle, Paperclip } from "lucide-react";
+import { Text, Video, Image as ImageIcon, HelpCircle, Paperclip } from "lucide-react";
 import type { BlockType } from "@/lib/types";
 
 const blockOptions = [
     { type: 'text' as BlockType, label: 'نص', icon: Text },
-    { type: 'heading' as BlockType, label: 'عنوان', icon: Heading1 },
     { type: 'video' as BlockType, label: 'فيديو', icon: Video },
     { type: 'image' as BlockType, label: 'صورة', icon: ImageIcon },
     { type: 'file' as BlockType, label: 'ملف', icon: Paperclip },

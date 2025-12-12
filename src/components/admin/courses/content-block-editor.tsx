@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import type { ContentBlock, HeadingBlock, ImageBlock, QuizBlock, TextBlock, VideoBlock, FileBlock } from '@/lib/types';
+import type { ContentBlock, ImageBlock, QuizBlock, TextBlock, VideoBlock, FileBlock } from '@/lib/types';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Trash2, UploadCloud, File as FileIcon, Heading1, Heading2, Pilcrow, Bold, List } from 'lucide-react';
 import { QuizQuestionEditor } from './quiz-question-editor';
@@ -28,7 +27,7 @@ const FloatingToolbar = ({ editorRef, onFormat }: { editorRef: React.RefObject<H
     useEffect(() => {
         const handleSelection = () => {
             const selection = window.getSelection();
-            if (!selection || selection.isCollapsed || !editorRef.current) {
+            if (!selection || selection.isCollapsed || !editorRef.current?.contains(selection.anchorNode)) {
                 setPosition(pos => ({ ...pos, opacity: 0 }));
                 return;
             }
@@ -65,15 +64,32 @@ const FloatingToolbar = ({ editorRef, onFormat }: { editorRef: React.RefObject<H
 
 const TextBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<TextBlock>) => {
     const editorRef = useRef<HTMLDivElement>(null);
+    // To prevent cursor jumping
+    const contentRef = useRef(block.content);
+
+    useEffect(() => {
+        if (editorRef.current && block.content !== editorRef.current.innerHTML) {
+            editorRef.current.innerHTML = block.content;
+        }
+        contentRef.current = block.content;
+    }, [block.content]);
 
     const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
-        onChange({ ...block, content: e.currentTarget.innerHTML });
+        const newContent = e.currentTarget.innerHTML;
+        if (contentRef.current !== newContent) {
+            contentRef.current = newContent;
+            onChange({ ...block, content: newContent });
+        }
     };
 
     const handleFormat = (command: string, value?: string) => {
         document.execCommand(command, false, value);
         if (editorRef.current) {
-            onChange({ ...block, content: editorRef.current.innerHTML });
+            const newContent = editorRef.current.innerHTML;
+            if (contentRef.current !== newContent) {
+                contentRef.current = newContent;
+                onChange({ ...block, content: newContent });
+            }
         }
     };
 
@@ -85,40 +101,14 @@ const TextBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<TextBlo
                 contentEditable
                 suppressContentEditableWarning
                 onInput={handleInput}
-                dangerouslySetInnerHTML={{ __html: block.content }}
                 className="w-full border-none focus-visible:ring-0 p-0 text-base resize-none overflow-hidden bg-transparent outline-none prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: contentRef.current }}
             />
             {commonDeleteButton(onDelete)}
         </div>
     );
 };
 
-const HeadingBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<HeadingBlock>) => {
-    const handleLevelChange = (level: 1 | 2 | 3) => {
-        onChange({ ...block, level });
-    };
-    return (
-        <div className="relative group flex items-center gap-2">
-            <Input
-                value={block.content}
-                onChange={(e) => onChange({ ...block, content: e.target.value })}
-                placeholder="عنوان..."
-                className={`border-none focus-visible:ring-0 p-0 bg-transparent h-auto font-bold 
-                    ${block.level === 1 && 'text-2xl'} 
-                    ${block.level === 2 && 'text-xl'} 
-                    ${block.level === 3 && 'text-lg'}`}
-            />
-            <div className="flex gap-1 opacity-0 group-hover:opacity-100">
-                {[1, 2, 3].map(level => (
-                    <Button key={level} size="sm" variant={block.level === level ? 'secondary' : 'ghost'} onClick={() => handleLevelChange(level as 1 | 2 | 3)}>
-                       ع{level}
-                    </Button>
-                ))}
-            </div>
-            {commonDeleteButton(onDelete)}
-        </div>
-    );
-};
 
 const VideoBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<VideoBlock>) => {
     // Simple regex to extract YouTube video ID
@@ -155,7 +145,7 @@ const ImageBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<ImageB
         <div className="relative group space-y-2">
             {block.url ? (
                 <div className="relative aspect-video bg-muted rounded-lg overflow-hidden">
-                    <Image src={block.url} alt={block.caption || 'Course image'} layout="fill" objectFit="cover" />
+                    <Image src={block.url} alt={block.caption || 'Course image'} fill objectFit="cover" />
                 </div>
             ) : (
                 <div className="aspect-video bg-muted rounded-lg flex items-center justify-center flex-col gap-2 cursor-pointer hover:bg-muted/80 relative">
@@ -183,7 +173,7 @@ const ImageBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<ImageB
 
 const FileBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<FileBlock>) => {
     const formatBytes = (bytes: number, decimals = 2) => {
-        if (bytes === 0) return '0 Bytes';
+        if (!bytes || bytes === 0) return '0 Bytes';
         const k = 1024;
         const dm = decimals < 0 ? 0 : decimals;
         const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
@@ -287,17 +277,15 @@ const QuizBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<QuizBlo
 export function ContentBlockEditor({ block, onChange, onDelete }: BlockEditorProps<ContentBlock>) {
     switch (block.type) {
         case 'text':
-            return <TextBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
-        case 'heading':
-            return <HeadingBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
+            return <TextBlockEditor block={block as TextBlock} onChange={onChange as any} onDelete={onDelete} />;
         case 'video':
-            return <VideoBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
+            return <VideoBlockEditor block={block as VideoBlock} onChange={onChange as any} onDelete={onDelete} />;
         case 'image':
-            return <ImageBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
+            return <ImageBlockEditor block={block as ImageBlock} onChange={onChange as any} onDelete={onDelete} />;
         case 'file':
-            return <FileBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
+            return <FileBlockEditor block={block as FileBlock} onChange={onChange as any} onDelete={onDelete} />;
         case 'quiz':
-            return <QuizBlockEditor block={block} onChange={onChange as any} onDelete={onDelete} />;
+            return <QuizBlockEditor block={block as QuizBlock} onChange={onChange as any} onDelete={onDelete} />;
         default:
             return <div className="text-destructive">كتلة محتوى غير معروفة</div>;
     }
