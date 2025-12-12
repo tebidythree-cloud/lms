@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -12,13 +11,11 @@ import { CourseCard } from '@/components/admin/courses/course-card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function CreateCourseButton() {
-  const [isLoading, setIsLoading] = React.useState(false);
   const firestore = useFirestore();
   const router = useRouter();
 
   const handleCreate = async () => {
     if (!firestore) return;
-    setIsLoading(true);
     try {
       const newCourseData: Partial<Course> = {
         title: 'دورة بدون عنوان',
@@ -41,17 +38,13 @@ function CreateCourseButton() {
       router.push(`/courses/${docRef.id}/edit`);
     } catch (error) {
       console.error('Error creating course:', error);
-      setIsLoading(false);
+      // Optionally, show a toast notification for the error
     }
   };
 
   return (
-    <Button onClick={handleCreate} disabled={isLoading}>
-      {isLoading ? (
-        <Loader2 className="ml-2 h-4 w-4 animate-spin" />
-      ) : (
-        <PlusCircle className="ml-2 h-4 w-4" />
-      )}
+    <Button onClick={handleCreate}>
+      <PlusCircle className="ml-2 h-4 w-4" />
       إنشاء دورة جديدة
     </Button>
   );
