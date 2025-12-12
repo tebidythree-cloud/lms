@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import { useParams } from 'next/navigation';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
 import type { Course, CourseUnit } from '@/lib/types';
@@ -37,8 +38,9 @@ function StudioLoadingSkeleton() {
 }
 
 
-export default function EditCoursePage({ params }: { params: { courseId: string } }) {
-  const { courseId } = params;
+export default function EditCoursePage() {
+  const params = useParams();
+  const courseId = params.courseId as string;
   const firestore = useFirestore();
   
   const courseRef = useMemo(
@@ -148,6 +150,18 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
 
         {/* Main Two-Column Layout */}
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_350px] overflow-hidden">
+            
+            {/* Curriculum Sidebar (Right) */}
+            <aside className="border-l bg-background p-6 overflow-y-auto">
+                 <CurriculumBuilder
+                    course={course}
+                    courseRef={courseRef}
+                    setCourse={setCourse}
+                    onSelectUnit={setSelectedUnit}
+                    selectedUnitId={selectedUnit?.id}
+                />
+            </aside>
+            
             {/* Main Canvas (Left) */}
             <main className="flex-1 overflow-y-auto bg-white">
                 {!hasCurriculum ? (
@@ -171,17 +185,6 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
                     </div>
                 )}
             </main>
-
-            {/* Curriculum Sidebar (Right) */}
-            <aside className="border-l bg-background p-6 overflow-y-auto">
-                 <CurriculumBuilder
-                    course={course}
-                    courseRef={courseRef}
-                    setCourse={setCourse}
-                    onSelectUnit={setSelectedUnit}
-                    selectedUnitId={selectedUnit?.id}
-                />
-            </aside>
         </div>
         
         {/* Settings Sheet (remains a sheet) */}
