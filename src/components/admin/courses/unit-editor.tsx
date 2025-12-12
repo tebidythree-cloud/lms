@@ -60,60 +60,58 @@ function SortableBlockItem({
 }
 
 
-function UnitEditor({ unit, onUnitChange }: { unit: CourseUnit, onUnitChange: (updatedUnit: CourseUnit) => void }) {
+function UnitEditor({ unit, onUnitChange: onUnitChangeProp }: { unit: CourseUnit, onUnitChange: (updater: React.SetStateAction<CourseUnit>) => void }) {
     
     const [activeId, setActiveId] = React.useState<string | null>(null);
     const sensors = useSensors(useSensor(PointerSensor));
 
-    const debouncedOnUnitChange = useDebouncedCallback(onUnitChange, 300);
+    const onUnitChange = useDebouncedCallback(onUnitChangeProp, 300);
 
     const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        onUnitChange({ ...unit, title: e.target.value });
+        onUnitChangeProp(prevUnit => ({ ...prevUnit, title: e.target.value }));
     };
 
     const handleBlockChange = (blockId: string, updatedBlock: ContentBlock) => {
-        const newBlocks = unit.blocks.map(b => b.id === blockId ? updatedBlock : b);
-        onUnitChange({ ...unit, blocks: newBlocks });
+        onUnitChangeProp(prevUnit => ({
+            ...prevUnit,
+            blocks: prevUnit.blocks.map(b => b.id === blockId ? updatedBlock : b)
+        }));
     };
     
     const addBlock = React.useCallback((index: number, type: ContentBlock['type']) => {
-        let newBlock: ContentBlock;
-        const id = generateId('block');
-        switch (type) {
-            case 'video':
-                newBlock = { id, type: 'video', url: '' };
-                break;
-            case 'image':
-                newBlock = { id, type: 'image', url: '', caption: '' };
-                break;
-            case 'quiz':
-                 newBlock = { id, type: 'quiz', questions: [] };
-                 break;
-            case 'file':
-                newBlock = { id, type: 'file', url: '', fileName: '', fileSize: 0, fileType: '' };
-                break;
-            case 'text':
-            default:
-                newBlock = { id, type: 'text', content: '' };
-                break;
-        }
+        const createNewBlock = (): ContentBlock => {
+            const id = generateId('block');
+            switch (type) {
+                case 'video':
+                    return { id, type: 'video', url: '' };
+                case 'image':
+                    return { id, type: 'image', url: '', caption: '' };
+                case 'quiz':
+                    return { id, type: 'quiz', questions: [] };
+                case 'file':
+                    return { id, type: 'file', url: '', fileName: '', fileSize: 0, fileType: '' };
+                case 'text':
+                default:
+                    return { id, type: 'text', content: '' };
+            }
+        };
+        const newBlock = createNewBlock();
         
-        onUnitChange({
-            ...unit,
-            blocks: [
-                ...unit.blocks.slice(0, index + 1),
-                newBlock,
-                ...unit.blocks.slice(index + 1)
-            ]
+        onUnitChangeProp(prevUnit => {
+            const newBlocks = [...prevUnit.blocks];
+            newBlocks.splice(index + 1, 0, newBlock);
+            return { ...prevUnit, blocks: newBlocks };
         });
-
-    }, [unit, onUnitChange]);
+    }, [onUnitChangeProp]);
 
     const deleteBlock = (blockId: string) => {
-        // Prevent deleting the last block
-        if (unit.blocks.length <= 1) return;
-        const newBlocks = unit.blocks.filter(b => b.id !== blockId);
-        onUnitChange({ ...unit, blocks: newBlocks });
+        onUnitChangeProp(prevUnit => {
+            if (prevUnit.blocks.length <= 1) return prevUnit;
+            return {
+                ...prevUnit,
+                blocks: prevUnit.blocks.filter(b => b.id !== blockId)
+            };
+        });
     };
 
     const handleDragStart = (event: DragStartEvent) => {
@@ -124,9 +122,11 @@ function UnitEditor({ unit, onUnitChange }: { unit: CourseUnit, onUnitChange: (u
         setActiveId(null);
         const { active, over } = event;
         if (over && active.id !== over.id) {
-            const oldIndex = unit.blocks.findIndex(b => b.id === active.id);
-            const newIndex = unit.blocks.findIndex(b => b.id === over.id);
-            onUnitChange({ ...unit, blocks: arrayMove(unit.blocks, oldIndex, newIndex) });
+            onUnitChangeProp(prevUnit => {
+                const oldIndex = prevUnit.blocks.findIndex(b => b.id === active.id);
+                const newIndex = prevUnit.blocks.findIndex(b => b.id === over.id);
+                return { ...prevUnit, blocks: arrayMove(prevUnit.blocks, oldIndex, newIndex) };
+            });
         }
     };
     
