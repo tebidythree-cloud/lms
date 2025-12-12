@@ -64,7 +64,6 @@ const FloatingToolbar = ({ editorRef, onFormat }: { editorRef: React.RefObject<H
 
 const TextBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<TextBlock>) => {
     const editorRef = useRef<HTMLDivElement>(null);
-    // To prevent cursor jumping
     const contentRef = useRef(block.content);
 
     useEffect(() => {
@@ -95,13 +94,13 @@ const TextBlockEditor = ({ block, onChange, onDelete }: BlockEditorProps<TextBlo
 
     return (
         <div className="relative group">
-             <FloatingToolbar editorRef={editorRef} onFormat={handleFormat} />
+            <FloatingToolbar editorRef={editorRef} onFormat={handleFormat} />
             <div
                 ref={editorRef}
                 contentEditable
                 suppressContentEditableWarning
                 onInput={handleInput}
-                className="w-full border-none focus-visible:ring-0 p-0 text-base resize-none overflow-hidden bg-transparent outline-none prose prose-sm max-w-none"
+                className="w-full rounded-md border border-transparent hover:border-dashed hover:border-input focus-visible:border-solid focus-visible:border-primary p-2 text-base min-h-[40px] resize-none overflow-hidden bg-transparent outline-none prose prose-sm max-w-none empty:before:content-['اكتب_شيئًا...'] empty:before:text-muted-foreground"
                 dangerouslySetInnerHTML={{ __html: contentRef.current }}
             />
             {commonDeleteButton(onDelete)}
