@@ -7,6 +7,7 @@ import { useFirestore, useDoc } from '@/firebase';
 import type { Course, CourseUnit } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Eye, Settings, ArrowRight, Video, FileText, MapPin } from 'lucide-react';
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -237,4 +238,3 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
     </div>
   );
 }
-
