@@ -129,7 +129,7 @@ export function CourseBuilderForm({
         </div>
 
         <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList dir="rtl" className="grid w-full grid-cols-3">
             <TabsTrigger value="info">1. المعلومات الأساسية</TabsTrigger>
             <TabsTrigger value="availability">2. الإتاحة والنشر</TabsTrigger>
             <TabsTrigger value="completion">3. الإكمال والذكاء الاصطناعي</TabsTrigger>
