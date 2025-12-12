@@ -64,10 +64,10 @@ export default function EditCoursePage() {
 
 
   useEffect(() => {
-    if (course) {
+    if (course && !localCourse) { // Only set localCourse if it's not already set, to avoid overwriting changes
         setLocalCourse(course);
     }
-  }, [course]);
+  }, [course, localCourse]);
   
   useEffect(() => {
     if (localCourse) {
@@ -104,9 +104,26 @@ export default function EditCoursePage() {
     if (!courseRef || !localCourse || !hasChanges) return;
     
     setIsSaving(true);
+    let saveTimeout: NodeJS.Timeout;
+
     try {
+        saveTimeout = setTimeout(() => {
+            setIsSaving(false);
+            toast({
+                variant: 'destructive',
+                title: 'خطأ: استغرق الحفظ وقتًا طويلاً',
+                description: 'فشلت عملية المزامنة. قد تكون هناك مشكلة في الاتصال أو حلقة لانهائية في تحديث البيانات. يرجى تحديث الصفحة والمحاولة مرة أخرى.',
+                duration: 9000
+            });
+        }, 8000); // 8 seconds timeout
+
       const { id, ...courseToSave } = localCourse;
       await updateDoc(courseRef, courseToSave);
+      
+      clearTimeout(saveTimeout);
+      
+      // The useDoc hook will provide the new `course` data. We update local state to match.
+      setLocalCourse(prev => ({...prev!, ...courseToSave}));
       
       toast({
         title: "تم الحفظ بنجاح",
@@ -114,13 +131,16 @@ export default function EditCoursePage() {
       });
 
     } catch (error) {
-      console.error('Failed to save course', error);
-      toast({
-        variant: 'destructive',
-        title: "خطأ في الحفظ",
-        description: "لم نتمكن من حفظ التغييرات. يرجى المحاولة مرة أخرى.",
-      });
+        clearTimeout(saveTimeout!);
+        console.error('Failed to save course', error);
+        toast({
+            variant: 'destructive',
+            title: "خطأ في الحفظ",
+            description: "لم نتمكن من حفظ التغييرات. يرجى المحاولة مرة أخرى.",
+        });
     } finally {
+      // Only set isSaving to false if the timeout hasn't already done it
+      if (saveTimeout!) clearTimeout(saveTimeout);
       setIsSaving(false);
     }
   };
