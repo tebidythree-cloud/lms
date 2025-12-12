@@ -1,10 +1,11 @@
 
+
 'use client';
 
 import React, { use, useMemo, useState, useEffect } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { useFirestore, useDoc } from '@/firebase';
-import type { Course } from '@/lib/types';
+import type { Course, CourseSection } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Eye, Settings, PlusCircle } from 'lucide-react';
@@ -62,9 +63,8 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
   const handleTitleBlur = async () => {
     if (course && course.title !== title && firestore) {
       setIsSaving(true);
-      const courseRef = doc(firestore, 'courses', courseId);
       try {
-        await updateDoc(courseRef, { title: title });
+        await updateDoc(courseRef!, { title: title });
       } catch (error) {
         console.error('Failed to update title', error);
       } finally {
@@ -72,6 +72,22 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
       }
     }
   };
+
+  const handleAddSection = async () => {
+    if (!courseRef) return;
+    const newSection: CourseSection = {
+        id: `section_${Date.now()}`,
+        title: 'قسم بدون عنوان',
+        units: [],
+    };
+    try {
+        await updateDoc(courseRef, {
+            curriculum: arrayUnion(newSection)
+        });
+    } catch (error) {
+        console.error('Error adding section:', error);
+    }
+  }
 
   if (courseLoading) {
     return <StudioLoadingSkeleton />;
@@ -115,18 +131,34 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
       {/* Zone B: The Main Canvas (Curriculum) */}
       <main className="flex-1 p-6 overflow-auto">
         <div className="mx-auto max-w-4xl">
-             <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center h-[calc(100vh-250px)]">
-                <h3 className="text-2xl font-bold tracking-tight">
-                    لنبدأ في بناء المحتوى
-                </h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                    أضف أقسامًا ووحدات دراسية لتشكيل منهج دورتك.
-                </p>
-                <Button size="lg">
-                    <PlusCircle className="ml-2 h-4 w-4" />
-                    إضافة قسم
-                </Button>
-            </div>
+             {(!course.curriculum || course.curriculum.length === 0) ? (
+                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center h-[calc(100vh-250px)]">
+                    <h3 className="text-2xl font-bold tracking-tight">
+                        لنبدأ في بناء المحتوى
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                        أضف أقسامًا ووحدات دراسية لتشكيل منهج دورتك.
+                    </p>
+                    <Button size="lg" onClick={handleAddSection}>
+                        <PlusCircle className="ml-2 h-4 w-4" />
+                        إضافة قسم
+                    </Button>
+                </div>
+             ) : (
+                <div className="space-y-6">
+                    {course.curriculum.map((section, index) => (
+                        <div key={section.id} className="p-4 border rounded-lg bg-card">
+                            <h3 className="text-lg font-semibold">
+                                {index + 1}. {section.title}
+                            </h3>
+                        </div>
+                    ))}
+                    <Button onClick={handleAddSection} variant="outline" className="w-full">
+                        <PlusCircle className="ml-2 h-4 w-4" />
+                        إضافة قسم آخر
+                    </Button>
+                </div>
+             )}
         </div>
       </main>
 
