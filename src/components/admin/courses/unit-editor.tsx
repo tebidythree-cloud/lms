@@ -11,6 +11,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { ContentBlockEditor } from './content-block-editor';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { BlockSelector } from './block-selector';
+import { cn } from '@/lib/utils';
 
 const generateId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
@@ -40,7 +41,9 @@ function SortableBlockItem({
 
     return (
         <div ref={setNodeRef} style={style} className="group relative">
-            <div className="absolute top-1/2 -translate-y-1/2 -right-8 opacity-0 group-hover:opacity-100 transition-opacity">
+             <div className={cn("absolute top-1/2 -translate-y-1/2 -left-8 opacity-0 group-hover:opacity-100 transition-opacity", 
+                isDragging && "opacity-0" // Hide handle while dragging
+            )}>
                 <button {...attributes} {...listeners} className="cursor-grab p-1">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
                 </button>
@@ -189,3 +192,5 @@ function UnitEditor({ unit, onUnitChange, isSaving }: { unit: CourseUnit, onUnit
 }
 
 export { UnitEditor };
+
+    

@@ -16,7 +16,7 @@ type BlockEditorProps<T extends ContentBlock> = {
 };
 
 const commonDeleteButton = (onDelete: () => void) => (
-    <Button variant="ghost" size="icon" className="absolute top-1 right-[-40px] h-8 w-8 text-destructive/60 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity" onClick={onDelete}>
+    <Button variant="ghost" size="icon" className="absolute top-1 left-[-40px] h-8 w-8 text-destructive/60 hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity" onClick={onDelete}>
         <Trash2 className="h-4 w-4" />
     </Button>
 );
@@ -245,3 +245,5 @@ export function ContentBlockEditor({ block, onChange, onDelete }: BlockEditorPro
             return <div className="text-destructive">كتلة محتوى غير معروفة</div>;
     }
 }
+
+    

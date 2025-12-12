@@ -2,10 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
 @layer base {
   :root {
     --background: 220 20% 97%; /* Very light desaturated blue (#F0F4F8) */
@@ -88,3 +84,5 @@ body {
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
+
+    
