@@ -8,7 +8,7 @@ import { useFirestore, useDoc } from '@/firebase';
 import type { Course, CourseSection } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Eye, Settings, PlusCircle } from 'lucide-react';
+import { Loader2, Eye, Settings, PlusCircle, BookText, GripVertical } from 'lucide-react';
 import { CourseSettingsSheet } from '@/components/admin/courses/course-settings-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -49,6 +49,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
   const [title, setTitle] = useState(course?.title || '');
   const [isSaving, setIsSaving] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [selectedUnit, setSelectedUnit] = useState<string | null>(null);
 
   useEffect(() => {
     if (course) {
@@ -102,72 +103,101 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
   }
 
   return (
-    <div className="h-full flex flex-col bg-slate-50" dir="rtl">
-      {/* Zone A: The Header (Action Bar) */}
-      <header className="flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
-        <div className="flex-1 flex items-center gap-2">
-           {isSaving && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
-          <Input
-            value={title}
-            onChange={handleTitleChange}
-            onBlur={handleTitleBlur}
-            className="text-xl font-semibold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto"
-            placeholder="دورة بدون عنوان"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon">
-            <Eye className="h-4 w-4" />
-            <span className="sr-only">معاينة</span>
-          </Button>
-          <Button variant="outline" size="icon" onClick={() => setIsSettingsOpen(true)}>
-            <Settings className="h-4 w-4" />
-            <span className="sr-only">الإعدادات</span>
-          </Button>
-          <Button>نشر</Button>
-        </div>
-      </header>
+    <div className="h-full flex flex-col bg-background" dir="rtl">
+        {/* Header */}
+        <header className="flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
+            <div className="flex-1 flex items-center gap-2">
+            {isSaving && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+            <Input
+                value={title}
+                onChange={handleTitleChange}
+                onBlur={handleTitleBlur}
+                className="text-xl font-semibold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto"
+                placeholder="دورة بدون عنوان"
+            />
+            </div>
+            <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon">
+                <Eye className="h-4 w-4" />
+                <span className="sr-only">معاينة</span>
+            </Button>
+            <Button variant="outline" size="icon" onClick={() => setIsSettingsOpen(true)}>
+                <Settings className="h-4 w-4" />
+                <span className="sr-only">الإعدادات</span>
+            </Button>
+            <Button>نشر</Button>
+            </div>
+        </header>
 
-      {/* Zone B: The Main Canvas (Curriculum) */}
-      <main className="flex-1 p-6 overflow-auto">
-        <div className="mx-auto max-w-4xl">
-             {(!course.curriculum || course.curriculum.length === 0) ? (
-                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center h-[calc(100vh-250px)]">
-                    <h3 className="text-2xl font-bold tracking-tight">
-                        لنبدأ في بناء المحتوى
-                    </h3>
-                    <p className="text-sm text-muted-foreground mb-4">
-                        أضف أقسامًا ووحدات دراسية لتشكيل منهج دورتك.
-                    </p>
-                    <Button size="lg" onClick={handleAddSection}>
-                        <PlusCircle className="ml-2 h-4 w-4" />
-                        إضافة قسم
-                    </Button>
-                </div>
-             ) : (
-                <div className="space-y-6">
-                    {course.curriculum.map((section, index) => (
-                        <div key={section.id} className="p-4 border rounded-lg bg-card">
-                            <h3 className="text-lg font-semibold">
-                                {index + 1}. {section.title}
-                            </h3>
+        <div className="flex-1 flex min-h-0">
+            {/* Right Panel: Curriculum Builder */}
+            <aside className="w-80 border-l overflow-y-auto p-4 space-y-4">
+                <Button onClick={handleAddSection} className="w-full">
+                    <PlusCircle className="ml-2 h-4 w-4" />
+                    إضافة قسم
+                </Button>
+                
+                {(!course.curriculum || course.curriculum.length === 0) ? (
+                    <div className="text-center text-muted-foreground p-8">
+                        <p>ابدأ ببناء دورتك عن طريق إضافة قسم.</p>
+                    </div>
+                ) : (
+                    <div className="space-y-6">
+                        {course.curriculum.map((section, index) => (
+                            <div key={section.id}>
+                                <div className='flex items-center gap-2 group'>
+                                    <GripVertical className='h-4 w-4 text-muted-foreground/50 cursor-grab group-hover:opacity-100 opacity-0' />
+                                    <h3 className="text-lg font-semibold flex-1">
+                                        {index + 1}. {section.title}
+                                    </h3>
+                                </div>
+                                <div className='pr-6 mt-2 space-y-2'>
+                                    {section.units.map(unit => (
+                                        <div key={unit.id} className='flex items-center gap-2 group p-2 rounded-md hover:bg-muted cursor-pointer'>
+                                            <BookText className='h-4 w-4 text-muted-foreground' />
+                                            <span className='flex-1'>{unit.title}</span>
+                                        </div>
+                                    ))}
+                                     <Button variant="ghost" size="sm" className="w-full justify-start pr-0">
+                                        <PlusCircle className="ml-2 h-4 w-4" />
+                                        إضافة وحدة
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </aside>
+
+            {/* Left Panel: Content Editor */}
+            <main className="flex-1 p-6 overflow-auto bg-slate-50">
+                {!selectedUnit ? (
+                    <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center h-full">
+                        <div className="p-4 bg-primary/10 rounded-full mb-4">
+                            <BookText className="h-10 w-10 text-primary" />
                         </div>
-                    ))}
-                    <Button onClick={handleAddSection} variant="outline" className="w-full">
-                        <PlusCircle className="ml-2 h-4 w-4" />
-                        إضافة قسم آخر
-                    </Button>
-                </div>
-             )}
+                        <h3 className="text-2xl font-bold tracking-tight">
+                            محرر المحتوى
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                            اختر وحدة من المنهج الدراسي على اليمين لبدء التحرير.
+                        </p>
+                    </div>
+                ) : (
+                    <div>
+                        {/* Unit Editor will go here */}
+                        <h2 className="text-2xl font-bold">تحرير الوحدة: {selectedUnit}</h2>
+                    </div>
+                )}
+            </main>
         </div>
-      </main>
 
-      {/* Zone C: The Settings Sheet */}
-      <CourseSettingsSheet
-        open={isSettingsOpen}
-        onOpenChange={setIsSettingsOpen}
-        course={course}
-      />
+        {/* Settings Sheet */}
+        <CourseSettingsSheet
+            open={isSettingsOpen}
+            onOpenChange={setIsSettingsOpen}
+            course={course}
+        />
     </div>
   );
 }
