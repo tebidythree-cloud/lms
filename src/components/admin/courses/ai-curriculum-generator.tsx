@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useActionState, useFormStatus } from 'react';
+import React, { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { generateCurriculumAction, CurriculumGeneratorState } from '@/app/actions';
